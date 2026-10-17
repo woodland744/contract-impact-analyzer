@@ -1,0 +1,4 @@
+# Direct dependencies of the gen image (KTD1): the manifest generator, the only place dbt exists
+# (R19). The pins are streaming-reference-platform's. Regenerate with `make lock`.
+dbt-core==1.12.5
+dbt-postgres==1.11.0

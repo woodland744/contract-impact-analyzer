@@ -1,0 +1,5 @@
+# Negative control (KTD5): the manifest generator with a network instead of none.
+services:
+  gen:
+    network_mode: !reset null
+    networks: [default]
