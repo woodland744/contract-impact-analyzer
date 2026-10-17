@@ -16,7 +16,7 @@ execution: code
 - **Means:** one offline Python CLI that combines the released data-contracts-toolkit's compatibility result with column-level lineage parsed from a dbt project's compiled SQL.
 - **Product authority:** the user's brief of 2026-12-03, relayed by the orchestrator. There is no requirement doc in `Docs/Requirements/DC/` for this project, and none is added (that tree is read-only). This plan is the source of truth.
 - **Size constraint:** deliberately small: one CLI, no long-running services, three milestones, deterministic and offline. Scope discipline beats breadth; anything optional is a non-goal below.
-- **Open blockers:** Q1-Q4 under Outstanding Questions need the user's answer (each has a recommended default) before planning.
+- **Open blockers:** none. The user settled the four open product questions on 2026-12-03 (Key Decisions).
 
 ---
 
@@ -48,7 +48,10 @@ The two released DC projects therefore do not yet work as a set: the toolkit jud
 - **Completeness is judged only on the impacted path.** An unparseable model that no changed field can reach does not make the report incomplete. Governs R10, R14.
 - **The analyzer reports impact; the toolkit keeps the compatibility verdict.** The report carries the toolkit's decision and codes unchanged. The analyzer adds reach, not a second compatibility judgement. Governs R2, R12.
 - **Changed fields include compatible changes.** Without them, a compatible enum widening would read as "touches nothing" (Problem Frame). Governs R3.
-- **Field-to-column binding is explicit (recommended, Q4).** Name matching is wrong in this very project (fee columns), so the binding file says which source columns hold each contract field. Governs R5.
+- **The analyzer runs the hash-pinned toolkit itself.** One command gives one consistent answer, with no stale-result check to build. (session-settled: user-approved — chosen over consuming a toolkit result file from an earlier CI step, bound by input hashes: one command and no stale-result risk; settled 2026-12-03.) Governs R2.
+- **"Impact found" has its own exit code.** CI can flag a toolkit-compatible change that still reaches downstream (AE3). (session-settled: user-approved — chosen over treating impact as informational with exit 0 for every complete analysis: lets CI flag compatible-but-impactful changes; settled 2026-12-03.) Governs R14.
+- **Proof without a database, within three milestones.** Hand-written expected lineage and impact sets, an independent replay and planted-change controls. (session-settled: user-approved — chosen over adding a PostgreSQL execution oracle that perturbs source columns: keeps the project small, no test database, no fourth milestone; settled 2026-12-03.) Governs R17, R18.
+- **Field-to-column binding is explicit.** Name matching is wrong in this very project (fee columns), so the binding file says which source columns hold each contract field, checked for completeness against the old contract. (session-settled: user-approved — chosen over same-name matching with optional overrides: names collide across sources here; settled 2026-12-03.) Governs R5.
 - **Lineage is of the configuration that was compiled.** The streaming project compiles differently by `build_mode`. The fixture is compiled in `full` mode, and every report states the compile configuration it analysed. Multi-mode analysis needs a live database for dbt's introspection, so it is deferred. Governs R12, R16.
 - **Inputs are vendored and pinned by hash.** The analyzer must not depend on where the released repos live, and those repos are read-only. Governs R16.
 
@@ -57,7 +60,7 @@ The two released DC projects therefore do not yet work as a set: the toolkit jud
 **Inputs and the change**
 
 - R1. One command takes the old and new contract envelopes, a compiled dbt manifest, a field-to-column binding and, optionally, a directory of query files. It produces the report with no network access.
-- R2. The analyzer runs the hash-pinned toolkit's compatibility check on the two envelopes and carries its decision, finding codes and tool version into the report (recommended, Q1). A toolkit `error`, or an invalid envelope, stops the analysis with exit 3.
+- R2. The analyzer runs the hash-pinned toolkit's compatibility check on the two envelopes and carries its decision, finding codes and tool version into the report. A toolkit `error`, or an invalid envelope, stops the analysis with exit 3.
 - R3. The changed fields are every top-level field whose definition differs between old and new, with local `$defs` references inlined, plus every field a toolkit finding names (structural, semantics or classification).
 - R4. A finding on the whole object (path `""`, or an unsupported construct at the root) marks every field as changed, labelled whole-record. A change to undeclared fields (`/*`) is reported as reaching no bound column.
 - R5. The binding maps each field of the old contract to the source columns holding it, or declares it not landed. A field that exists only in the new contract and has no binding is reported as not landed. An old field with no binding, or a binding to a source the manifest lacks, is unresolved.
@@ -75,13 +78,13 @@ The two released DC projects therefore do not yet work as a set: the toolkit jud
 
 - R12. The report is a versioned JSON record, with human-readable text rendered from the same record. It holds the toolkit's decision and codes, the changed fields and their bound source columns, impacted nodes (model, test or query) with columns, dependency kind and the fields that reach them, unresolved items with reasons, a completeness flag, input hashes, and the compile configuration analysed.
 - R13. The same inputs give the same bytes: no times, no absolute paths, and a fixed sort order.
-- R14. Exit codes: 0 when the analysis is complete and nothing downstream is reached; 1 when it is complete and something is; 2 when it is incomplete on the impacted path; 3 on any input, configuration or run error. The worst wins in the order 3, 2, 1, 0 (recommended, Q2). Python's own exit codes never escape.
+- R14. Exit codes: 0 when the analysis is complete and nothing downstream is reached; 1 when it is complete and something is; 2 when it is incomplete on the impacted path; 3 on any input, configuration or run error. The worst wins in the order 3, 2, 1, 0. Python's own exit codes never escape.
 - R15. Errors name the input and the rule, never a value from it. Human output escapes non-printable and line-separator characters. JSON inputs go through a safe parser.
 
 **Proof and packaging**
 
 - R16. The streaming booking-analytics dbt project and metric queries (master 6ad319e), the v0.1.1 contracts and examples (branch `feat/v0.1.1-contracts`, c9d2c13) and the toolkit wheel (SHA-256 `9abb3144...c102e8`) are vendored with their origin and SHA-256 recorded. A committed generator compiles the manifest, and a drift test regenerates it byte for byte.
-- R17. Expected lineage for every streaming model, test and query, and expected impact sets for the planted changes, are hand-written before the engine exists. An independent replay that never imports the analyzer recomputes the impact sets from the expected lineage, and fails when an error is planted in either (recommended, Q3).
+- R17. Expected lineage for every streaming model, test and query, and expected impact sets for the planted changes, are hand-written before the engine exists. An independent replay that never imports the analyzer recomputes the impact sets from the expected lineage, and fails when an error is planted in either.
 - R18. The planted changes include a case for each wrong rule a lineage tool plausibly follows: projection-only lineage, name matching across sources, a landed field nobody reads, a new field that lands nowhere, a compatible change that breaks a test, a semantics-only change, and an unresolved model on the impacted path.
 - R19. Everything runs in Docker under the workspace rules. The analyzer's runtime image contains no dbt; only the manifest generator does.
 
@@ -100,8 +103,8 @@ The two released DC projects therefore do not yet work as a set: the toolkit jud
 **Deferred for later**
 
 - Lineage under the streaming project's `incremental` and `backfill` build modes (needs a live database for dbt introspection).
-- An execution oracle that perturbs source data in PostgreSQL and observes which outputs change (Q3 alternative).
-- Consuming a toolkit result file produced by an earlier CI step instead of running the toolkit (Q1 alternative).
+- An execution oracle that perturbs source data in PostgreSQL and observes which outputs change (declined by the user for this release).
+- Consuming a toolkit result file produced by an earlier CI step instead of running the toolkit (declined by the user for this release).
 - Highlighting literal comparisons against a changed enum (for example `status = 'cancelled'`) as a separate finding.
 - Dimension-attribute and fee-entry contracts. Only the booking envelope is a toolkit contract today.
 - A streaming-side CI step that runs the analyzer; the streaming repo is read-only here.
@@ -121,13 +124,6 @@ The two released DC projects therefore do not yet work as a set: the toolkit jud
 - Assumption, to confirm in planning: dbt 1.12.5 can compile the project in `full` mode without a database connection. If not, the generator gets a one-shot PostgreSQL container used only for compilation.
 
 ### Outstanding Questions
-
-**Resolve Before Planning**
-
-- Q1. How does the analyzer get the toolkit's verdict? Recommended: it runs the pinned toolkit itself on the two envelopes, so one command gives one consistent answer. Alternative: it consumes a result JSON from an earlier CI step, bound to the two files by their input hashes. That avoids a second toolkit run, but adds a stale-result check.
-- Q2. Should "impact found" be its own exit code? Recommended: yes, exit 1 for a complete analysis that reaches something, so CI can flag a toolkit-compatible change that still reaches downstream (AE3). Alternative: impact is informational, and every complete analysis exits 0. Exit 2 (incomplete) and 3 (error) are the same either way.
-- Q3. How strong must the proof be? Recommended: hand-written expected lineage and impact sets, an independent replay, and planted-change controls, with no database. Alternative: also an execution oracle on PostgreSQL that perturbs each source column and checks the changed outputs. That is stronger evidence against missed dependencies, but adds a test-only database and roughly one milestone.
-- Q4. How are contract fields tied to source columns? Recommended: an explicit binding file, checked for completeness against the old contract (R5). Alternative: same-name matching by default with optional overrides. That needs less setup, but is wrong where names collide or differ.
 
 **Deferred to Planning**
 
