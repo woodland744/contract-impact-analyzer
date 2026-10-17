@@ -1,0 +1,27 @@
+{
+  "binding_version": 1,
+  "compile_configuration": {
+    "build_mode": "full",
+    "run_id": "impact_fixture"
+  },
+  "contract": "booking_event",
+  "fields": {
+    "/amount_minor": ["amount_minor"],
+    "/booked_at": ["booked_at"],
+    "/booking_id": ["booking_id"],
+    "/booking_version": ["booking_version"],
+    "/currency": ["currency"],
+    "/customer_id": ["customer_id"],
+    "/emitted_at": ["emitted_at"],
+    "/event_id": ["event_id"],
+    "/event_time": ["event_time"],
+    "/event_type": ["event_type"],
+    "/property_id": ["property_id"],
+    "/schema_version": ["schema_version"],
+    "/status": ["status"]
+  },
+  "source": {
+    "source_name": "ingest",
+    "table": "ledger"
+  }
+}
