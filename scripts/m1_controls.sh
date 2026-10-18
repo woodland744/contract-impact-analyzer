@@ -140,9 +140,9 @@ control binding-column-renamed fixtures/streaming/binding.json \
   'assert bound and bound <= columns'
 
 control binding-field-dropped fixtures/streaming/binding.json \
-  '    "/status": ["status"]
-' \
-  '' \
+  '    "/schema_version": ["schema_version"],
+    "/status": ["status"]' \
+  '    "/schema_version": ["schema_version"]' \
   tests/test_binding_fixture.py::test_every_baseline_field_is_bound_and_nothing_else \
   'assert set(BINDING["fields"]) == baseline_fields()'
 
