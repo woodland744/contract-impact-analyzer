@@ -1,0 +1,16 @@
+F
+=================================== FAILURES ===================================
+___ test_normalise_refuses_a_forbidden_path_without_rewriting_or_echoing_it ____
+
+    def test_normalise_refuses_a_forbidden_path_without_rewriting_or_echoing_it():
+        raw = json.dumps({"metadata": json.loads(raw_manifest())["metadata"],
+                          "nodes": {"a": {"created_at": 1, "p": "/gen/out/run.abc123/project/x"}}}).encode()
+>       with pytest.raises(normalise_manifest.NormaliseError) as caught:
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE NormaliseError
+
+tests/test_manifest_fixture.py:115: Failed
+=========================== short test summary info ============================
+FAILED tests/test_manifest_fixture.py::test_normalise_refuses_a_forbidden_path_without_rewriting_or_echoing_it
+!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+1 failed in 0.04s

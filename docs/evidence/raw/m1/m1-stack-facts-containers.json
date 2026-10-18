@@ -1,0 +1,515 @@
+[
+    {
+        "Id": "4b463c0258d191e2c5821277d4f0ab5a0cbeae573fd27f02ed0b4d265824da2d",
+        "Created": "2026-12-03T23:50:26.271527636Z",
+        "Path": "sleep",
+        "Args": [
+            "infinity"
+        ],
+        "State": {
+            "Status": "running",
+            "Running": true,
+            "Paused": false,
+            "Restarting": false,
+            "OOMKilled": false,
+            "Dead": false,
+            "Pid": 1986698,
+            "ExitCode": 0,
+            "Error": "",
+            "StartedAt": "2026-12-03T23:50:26.30044251Z",
+            "FinishedAt": "0001-01-01T00:00:00Z"
+        },
+        "Image": "sha256:b1e036492362b453f5c3ac1f28163fed338b078c3783dc9ced7b68161b77867b",
+        "ResolvConfPath": "/var/lib/docker/containers/4b463c0258d191e2c5821277d4f0ab5a0cbeae573fd27f02ed0b4d265824da2d/resolv.conf",
+        "HostnamePath": "/var/lib/docker/containers/4b463c0258d191e2c5821277d4f0ab5a0cbeae573fd27f02ed0b4d265824da2d/hostname",
+        "HostsPath": "/var/lib/docker/containers/4b463c0258d191e2c5821277d4f0ab5a0cbeae573fd27f02ed0b4d265824da2d/hosts",
+        "LogPath": "/var/lib/docker/containers/4b463c0258d191e2c5821277d4f0ab5a0cbeae573fd27f02ed0b4d265824da2d/4b463c0258d191e2c5821277d4f0ab5a0cbeae573fd27f02ed0b4d265824da2d-json.log",
+        "Name": "/dc-contract-impact-analyzer-run-ci-20261203t235025z-dce05d-dev-stack",
+        "RestartCount": 0,
+        "Driver": "overlayfs",
+        "Platform": "linux",
+        "MountLabel": "",
+        "ProcessLabel": "",
+        "AppArmorProfile": "docker-default",
+        "ExecIDs": null,
+        "HostConfig": {
+            "Binds": [
+                "/work/projects/contract-impact-analyzer/docs/evidence/raw/fresh-clone.JrOh3v/repo:/workspace:rw"
+            ],
+            "ContainerIDFile": "",
+            "LogConfig": {
+                "Type": "json-file",
+                "Config": {}
+            },
+            "NetworkMode": "dc-contract-impact-analyzer-run-ci-20261203t235025z-dce05d_default",
+            "PortBindings": {},
+            "RestartPolicy": {
+                "Name": "no",
+                "MaximumRetryCount": 0
+            },
+            "AutoRemove": false,
+            "VolumeDriver": "",
+            "VolumesFrom": null,
+            "ConsoleSize": [
+                0,
+                0
+            ],
+            "CapAdd": null,
+            "CapDrop": null,
+            "CgroupnsMode": "private",
+            "Dns": null,
+            "DnsOptions": null,
+            "DnsSearch": null,
+            "ExtraHosts": [],
+            "GroupAdd": null,
+            "IpcMode": "private",
+            "Cgroup": "",
+            "Links": null,
+            "OomScoreAdj": 0,
+            "PidMode": "",
+            "Privileged": false,
+            "PublishAllPorts": false,
+            "ReadonlyRootfs": false,
+            "SecurityOpt": null,
+            "UTSMode": "",
+            "UsernsMode": "",
+            "ShmSize": 67108864,
+            "Runtime": "runc",
+            "Isolation": "",
+            "CpuShares": 0,
+            "Memory": 1342177280,
+            "NanoCpus": 1000000000,
+            "CgroupParent": "",
+            "BlkioWeight": 0,
+            "BlkioWeightDevice": null,
+            "BlkioDeviceReadBps": null,
+            "BlkioDeviceWriteBps": null,
+            "BlkioDeviceReadIOps": null,
+            "BlkioDeviceWriteIOps": null,
+            "CpuPeriod": 0,
+            "CpuQuota": 0,
+            "CpuRealtimePeriod": 0,
+            "CpuRealtimeRuntime": 0,
+            "CpusetCpus": "",
+            "CpusetMems": "",
+            "Devices": null,
+            "DeviceCgroupRules": null,
+            "DeviceRequests": null,
+            "MemoryReservation": 0,
+            "MemorySwap": 1342177280,
+            "MemorySwappiness": null,
+            "OomKillDisable": null,
+            "PidsLimit": null,
+            "Ulimits": null,
+            "CpuCount": 0,
+            "CpuPercent": 0,
+            "IOMaximumIOps": 0,
+            "IOMaximumBandwidth": 0,
+            "MaskedPaths": [
+                "/proc/acpi",
+                "/proc/asound",
+                "/proc/interrupts",
+                "/proc/kcore",
+                "/proc/keys",
+                "/proc/latency_stats",
+                "/proc/sched_debug",
+                "/proc/scsi",
+                "/proc/timer_list",
+                "/proc/timer_stats",
+                "/sys/devices/virtual/powercap",
+                "/sys/firmware",
+                "/sys/devices/system/cpu/cpu0/thermal_throttle",
+                "/sys/devices/system/cpu/cpu1/thermal_throttle",
+                "/sys/devices/system/cpu/cpu2/thermal_throttle",
+                "/sys/devices/system/cpu/cpu3/thermal_throttle",
+                "/sys/devices/system/cpu/cpu4/thermal_throttle",
+                "/sys/devices/system/cpu/cpu5/thermal_throttle",
+                "/sys/devices/system/cpu/cpu6/thermal_throttle",
+                "/sys/devices/system/cpu/cpu7/thermal_throttle",
+                "/sys/devices/system/cpu/cpu8/thermal_throttle",
+                "/sys/devices/system/cpu/cpu9/thermal_throttle",
+                "/sys/devices/system/cpu/cpu10/thermal_throttle",
+                "/sys/devices/system/cpu/cpu11/thermal_throttle"
+            ],
+            "ReadonlyPaths": [
+                "/proc/bus",
+                "/proc/fs",
+                "/proc/irq",
+                "/proc/sys",
+                "/proc/sysrq-trigger"
+            ],
+            "Init": true
+        },
+        "Storage": {
+            "RootFS": {
+                "Snapshot": {
+                    "Name": "overlayfs"
+                }
+            }
+        },
+        "Mounts": [
+            {
+                "Type": "bind",
+                "Source": "/work/projects/contract-impact-analyzer/docs/evidence/raw/fresh-clone.JrOh3v/repo",
+                "Destination": "/workspace",
+                "Mode": "rw",
+                "RW": true,
+                "Propagation": "rprivate"
+            }
+        ],
+        "Config": {
+            "Hostname": "4b463c0258d1",
+            "Domainname": "",
+            "User": "1000:1000",
+            "AttachStdin": true,
+            "AttachStdout": true,
+            "AttachStderr": true,
+            "Tty": false,
+            "OpenStdin": true,
+            "StdinOnce": true,
+            "Env": [
+                "TZ=UTC",
+                "PATH=/usr/local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+                "LANG=C.UTF-8",
+                "GPG_KEY=7169605F62C751356D054A26A821E680E5FA6305",
+                "PYTHON_VERSION=3.12.15",
+                "PYTHON_SHA256=c2c4321961fab0fb999d66e0cecf521c2ab3994c7992873ea99e306c1094fd5a",
+                "PYTHONDONTWRITEBYTECODE=1",
+                "PYTHONUNBUFFERED=1",
+                "PIP_DISABLE_PIP_VERSION_CHECK=1"
+            ],
+            "Cmd": [
+                "sleep",
+                "infinity"
+            ],
+            "Image": "dc-contract-impact-analyzer-dev:local",
+            "Volumes": null,
+            "WorkingDir": "/workspace",
+            "Entrypoint": null,
+            "Labels": {
+                "com.docker.compose.config-hash": "c512580772096c52b047f75d15dc97223819e4f95b81d47793523a307cd72aab",
+                "com.docker.compose.depends_on": "",
+                "com.docker.compose.image": "sha256:b1e036492362b453f5c3ac1f28163fed338b078c3783dc9ced7b68161b77867b",
+                "com.docker.compose.oneoff": "True",
+                "com.docker.compose.project": "dc-contract-impact-analyzer-run-ci-20261203t235025z-dce05d",
+                "com.docker.compose.project.config_files": "/work/projects/contract-impact-analyzer/docs/evidence/raw/fresh-clone.JrOh3v/repo/compose.yaml",
+                "com.docker.compose.project.working_dir": "/work/projects/contract-impact-analyzer/docs/evidence/raw/fresh-clone.JrOh3v/repo",
+                "com.docker.compose.service": "dev",
+                "com.docker.compose.slug": "4ecf8a74cef5e6a7bef420b1f5d42f5cce5f5335050cc31b203379eb76dfe535",
+                "com.docker.compose.version": "2.32.4",
+                "jobs.repo": "contract-impact-analyzer",
+                "jobs.run": "b239e0ca94248023a3b14e28cdc1759b",
+                "jobs.team": "dc",
+                "jobs.tree": "cae58a6d34e0122b9bbb1fef4a65b599840ab7ea"
+            }
+        },
+        "NetworkSettings": {
+            "SandboxID": "8aafab17fb6b74afa38cb7273715c9f78151492c609029ce7721b2ae1fdd52a5",
+            "SandboxKey": "/var/run/docker/netns/8aafab17fb6b",
+            "Ports": {},
+            "Networks": {
+                "dc-contract-impact-analyzer-run-ci-20261203t235025z-dce05d_default": {
+                    "IPAMConfig": null,
+                    "Links": null,
+                    "Aliases": [
+                        "dc-contract-impact-analyzer-run-ci-20261203t235025z-dce05d-dev-stack"
+                    ],
+                    "DriverOpts": null,
+                    "GwPriority": 0,
+                    "NetworkID": "92d7f10ab13047dc847ae846e6e3ce7b9b213080f10f52c9c40100d7fd4e22ef",
+                    "EndpointID": "b28523a59320ce1ea14978186908db0a6d9dc92a0f5b09e67c31d0b94460e3f2",
+                    "Gateway": "172.30.0.1",
+                    "IPAddress": "172.30.0.2",
+                    "MacAddress": "22:94:0c:c6:09:ba",
+                    "IPPrefixLen": 16,
+                    "IPv6Gateway": "",
+                    "GlobalIPv6Address": "",
+                    "GlobalIPv6PrefixLen": 0,
+                    "DNSNames": [
+                        "dc-contract-impact-analyzer-run-ci-20261203t235025z-dce05d-dev-stack",
+                        "4b463c0258d1"
+                    ]
+                }
+            }
+        },
+        "ImageManifestDescriptor": {
+            "mediaType": "application/vnd.oci.image.manifest.v1+json",
+            "digest": "sha256:1cc1a7b706681e68d1095b03bfff1be6cbb3c3caf014a99cbdfe2c96e9785706",
+            "size": 2002,
+            "platform": {
+                "architecture": "amd64",
+                "os": "linux"
+            }
+        }
+    },
+    {
+        "Id": "f867b3a6512c734e54ce1adedcaa76d6c43ad3d73525c0b7d9084ad2da4c7d57",
+        "Created": "2026-12-03T23:50:26.540648198Z",
+        "Path": "sleep",
+        "Args": [
+            "infinity"
+        ],
+        "State": {
+            "Status": "running",
+            "Running": true,
+            "Paused": false,
+            "Restarting": false,
+            "OOMKilled": false,
+            "Dead": false,
+            "Pid": 1986830,
+            "ExitCode": 0,
+            "Error": "",
+            "StartedAt": "2026-12-03T23:50:26.653580768Z",
+            "FinishedAt": "0001-01-01T00:00:00Z"
+        },
+        "Image": "sha256:025799fffc45c74f9eb87f793e7368d2b26b0731f06e687e85813788886d6dce",
+        "ResolvConfPath": "/var/lib/docker/containers/f867b3a6512c734e54ce1adedcaa76d6c43ad3d73525c0b7d9084ad2da4c7d57/resolv.conf",
+        "HostnamePath": "/var/lib/docker/containers/f867b3a6512c734e54ce1adedcaa76d6c43ad3d73525c0b7d9084ad2da4c7d57/hostname",
+        "HostsPath": "/var/lib/docker/containers/f867b3a6512c734e54ce1adedcaa76d6c43ad3d73525c0b7d9084ad2da4c7d57/hosts",
+        "LogPath": "/var/lib/docker/containers/f867b3a6512c734e54ce1adedcaa76d6c43ad3d73525c0b7d9084ad2da4c7d57/f867b3a6512c734e54ce1adedcaa76d6c43ad3d73525c0b7d9084ad2da4c7d57-json.log",
+        "Name": "/dc-contract-impact-analyzer-run-ci-20261203t235025z-dce05d-oracle-stack",
+        "RestartCount": 0,
+        "Driver": "overlayfs",
+        "Platform": "linux",
+        "MountLabel": "",
+        "ProcessLabel": "",
+        "AppArmorProfile": "docker-default",
+        "ExecIDs": null,
+        "HostConfig": {
+            "Binds": [
+                "/work/projects/contract-impact-analyzer/docs/evidence/raw/fresh-clone.JrOh3v/repo/tests/cases:/oracle/cases:ro",
+                "/work/projects/contract-impact-analyzer/docs/evidence/raw/fresh-clone.JrOh3v/repo/fixtures/streaming/binding.json:/oracle/binding.json:ro",
+                "/work/projects/contract-impact-analyzer/docs/evidence/raw/fresh-clone.JrOh3v/repo/oracle:/oracle/bin:ro",
+                "/work/projects/contract-impact-analyzer/docs/evidence/raw/fresh-clone.JrOh3v/repo/tests/expected:/oracle/expected:ro"
+            ],
+            "ContainerIDFile": "",
+            "LogConfig": {
+                "Type": "json-file",
+                "Config": {}
+            },
+            "NetworkMode": "dc-contract-impact-analyzer-run-ci-20261203t235025z-dce05d_default",
+            "PortBindings": {},
+            "RestartPolicy": {
+                "Name": "no",
+                "MaximumRetryCount": 0
+            },
+            "AutoRemove": false,
+            "VolumeDriver": "",
+            "VolumesFrom": null,
+            "ConsoleSize": [
+                0,
+                0
+            ],
+            "CapAdd": null,
+            "CapDrop": null,
+            "CgroupnsMode": "private",
+            "Dns": null,
+            "DnsOptions": null,
+            "DnsSearch": null,
+            "ExtraHosts": [],
+            "GroupAdd": null,
+            "IpcMode": "private",
+            "Cgroup": "",
+            "Links": null,
+            "OomScoreAdj": 0,
+            "PidMode": "",
+            "Privileged": false,
+            "PublishAllPorts": false,
+            "ReadonlyRootfs": false,
+            "SecurityOpt": null,
+            "UTSMode": "",
+            "UsernsMode": "",
+            "ShmSize": 67108864,
+            "Runtime": "runc",
+            "Isolation": "",
+            "CpuShares": 0,
+            "Memory": 268435456,
+            "NanoCpus": 200000000,
+            "CgroupParent": "",
+            "BlkioWeight": 0,
+            "BlkioWeightDevice": null,
+            "BlkioDeviceReadBps": null,
+            "BlkioDeviceWriteBps": null,
+            "BlkioDeviceReadIOps": null,
+            "BlkioDeviceWriteIOps": null,
+            "CpuPeriod": 0,
+            "CpuQuota": 0,
+            "CpuRealtimePeriod": 0,
+            "CpuRealtimeRuntime": 0,
+            "CpusetCpus": "",
+            "CpusetMems": "",
+            "Devices": null,
+            "DeviceCgroupRules": null,
+            "DeviceRequests": null,
+            "MemoryReservation": 0,
+            "MemorySwap": 268435456,
+            "MemorySwappiness": null,
+            "OomKillDisable": null,
+            "PidsLimit": null,
+            "Ulimits": null,
+            "CpuCount": 0,
+            "CpuPercent": 0,
+            "IOMaximumIOps": 0,
+            "IOMaximumBandwidth": 0,
+            "MaskedPaths": [
+                "/proc/acpi",
+                "/proc/asound",
+                "/proc/interrupts",
+                "/proc/kcore",
+                "/proc/keys",
+                "/proc/latency_stats",
+                "/proc/sched_debug",
+                "/proc/scsi",
+                "/proc/timer_list",
+                "/proc/timer_stats",
+                "/sys/devices/virtual/powercap",
+                "/sys/firmware",
+                "/sys/devices/system/cpu/cpu0/thermal_throttle",
+                "/sys/devices/system/cpu/cpu1/thermal_throttle",
+                "/sys/devices/system/cpu/cpu2/thermal_throttle",
+                "/sys/devices/system/cpu/cpu3/thermal_throttle",
+                "/sys/devices/system/cpu/cpu4/thermal_throttle",
+                "/sys/devices/system/cpu/cpu5/thermal_throttle",
+                "/sys/devices/system/cpu/cpu6/thermal_throttle",
+                "/sys/devices/system/cpu/cpu7/thermal_throttle",
+                "/sys/devices/system/cpu/cpu8/thermal_throttle",
+                "/sys/devices/system/cpu/cpu9/thermal_throttle",
+                "/sys/devices/system/cpu/cpu10/thermal_throttle",
+                "/sys/devices/system/cpu/cpu11/thermal_throttle"
+            ],
+            "ReadonlyPaths": [
+                "/proc/bus",
+                "/proc/fs",
+                "/proc/irq",
+                "/proc/sys",
+                "/proc/sysrq-trigger"
+            ],
+            "Init": true
+        },
+        "Storage": {
+            "RootFS": {
+                "Snapshot": {
+                    "Name": "overlayfs"
+                }
+            }
+        },
+        "Mounts": [
+            {
+                "Type": "bind",
+                "Source": "/work/projects/contract-impact-analyzer/docs/evidence/raw/fresh-clone.JrOh3v/repo/tests/cases",
+                "Destination": "/oracle/cases",
+                "Mode": "ro",
+                "RW": false,
+                "Propagation": "rprivate"
+            },
+            {
+                "Type": "bind",
+                "Source": "/work/projects/contract-impact-analyzer/docs/evidence/raw/fresh-clone.JrOh3v/repo/fixtures/streaming/binding.json",
+                "Destination": "/oracle/binding.json",
+                "Mode": "ro",
+                "RW": false,
+                "Propagation": "rprivate"
+            },
+            {
+                "Type": "bind",
+                "Source": "/work/projects/contract-impact-analyzer/docs/evidence/raw/fresh-clone.JrOh3v/repo/oracle",
+                "Destination": "/oracle/bin",
+                "Mode": "ro",
+                "RW": false,
+                "Propagation": "rprivate"
+            },
+            {
+                "Type": "bind",
+                "Source": "/work/projects/contract-impact-analyzer/docs/evidence/raw/fresh-clone.JrOh3v/repo/tests/expected",
+                "Destination": "/oracle/expected",
+                "Mode": "ro",
+                "RW": false,
+                "Propagation": "rprivate"
+            }
+        ],
+        "Config": {
+            "Hostname": "f867b3a6512c",
+            "Domainname": "",
+            "User": "1000:1000",
+            "AttachStdin": true,
+            "AttachStdout": true,
+            "AttachStderr": true,
+            "Tty": false,
+            "OpenStdin": true,
+            "StdinOnce": true,
+            "Env": [
+                "TZ=UTC",
+                "PATH=/usr/local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+                "LANG=C.UTF-8",
+                "GPG_KEY=7169605F62C751356D054A26A821E680E5FA6305",
+                "PYTHON_VERSION=3.12.15",
+                "PYTHON_SHA256=c2c4321961fab0fb999d66e0cecf521c2ab3994c7992873ea99e306c1094fd5a",
+                "PYTHONDONTWRITEBYTECODE=1",
+                "PYTHONUNBUFFERED=1",
+                "PIP_DISABLE_PIP_VERSION_CHECK=1"
+            ],
+            "Cmd": [
+                "sleep",
+                "infinity"
+            ],
+            "Image": "dc-contract-impact-analyzer-oracle:local",
+            "Volumes": null,
+            "WorkingDir": "/oracle",
+            "Entrypoint": null,
+            "Labels": {
+                "com.docker.compose.config-hash": "44470b37e46311111ee96a7ac41b670f552a50837eb859360f860eab654dab2f",
+                "com.docker.compose.depends_on": "",
+                "com.docker.compose.image": "sha256:025799fffc45c74f9eb87f793e7368d2b26b0731f06e687e85813788886d6dce",
+                "com.docker.compose.oneoff": "True",
+                "com.docker.compose.project": "dc-contract-impact-analyzer-run-ci-20261203t235025z-dce05d",
+                "com.docker.compose.project.config_files": "/work/projects/contract-impact-analyzer/docs/evidence/raw/fresh-clone.JrOh3v/repo/compose.yaml",
+                "com.docker.compose.project.working_dir": "/work/projects/contract-impact-analyzer/docs/evidence/raw/fresh-clone.JrOh3v/repo",
+                "com.docker.compose.service": "oracle",
+                "com.docker.compose.slug": "87257641111c3886628f184907c9bd2756c734d1470e70da3e647aa195ef6cd0",
+                "com.docker.compose.version": "2.32.4",
+                "jobs.repo": "contract-impact-analyzer",
+                "jobs.run": "b239e0ca94248023a3b14e28cdc1759b",
+                "jobs.team": "dc",
+                "jobs.tree": "cae58a6d34e0122b9bbb1fef4a65b599840ab7ea"
+            }
+        },
+        "NetworkSettings": {
+            "SandboxID": "97e6dcb27554c3a28869526363bedef7620c3d5077cf253ea45f81c7a4b861f1",
+            "SandboxKey": "/var/run/docker/netns/97e6dcb27554",
+            "Ports": {},
+            "Networks": {
+                "dc-contract-impact-analyzer-run-ci-20261203t235025z-dce05d_default": {
+                    "IPAMConfig": null,
+                    "Links": null,
+                    "Aliases": [
+                        "dc-contract-impact-analyzer-run-ci-20261203t235025z-dce05d-oracle-stack"
+                    ],
+                    "DriverOpts": null,
+                    "GwPriority": 0,
+                    "NetworkID": "92d7f10ab13047dc847ae846e6e3ce7b9b213080f10f52c9c40100d7fd4e22ef",
+                    "EndpointID": "da95204c36ff9a1edf90b9fe514d8d686f5ed08506c0732a6e73f34274f8b3fb",
+                    "Gateway": "172.30.0.1",
+                    "IPAddress": "172.30.0.3",
+                    "MacAddress": "86:9e:f5:0e:ee:c7",
+                    "IPPrefixLen": 16,
+                    "IPv6Gateway": "",
+                    "GlobalIPv6Address": "",
+                    "GlobalIPv6PrefixLen": 0,
+                    "DNSNames": [
+                        "dc-contract-impact-analyzer-run-ci-20261203t235025z-dce05d-oracle-stack",
+                        "f867b3a6512c"
+                    ]
+                }
+            }
+        },
+        "ImageManifestDescriptor": {
+            "mediaType": "application/vnd.oci.image.manifest.v1+json",
+            "digest": "sha256:c7b053feee058b15e755d20bff6abc5ad616811786d347d6ad629aaecb06499e",
+            "size": 1998,
+            "platform": {
+                "architecture": "amd64",
+                "os": "linux"
+            }
+        }
+    }
+]

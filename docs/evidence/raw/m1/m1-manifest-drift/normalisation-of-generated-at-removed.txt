@@ -1,0 +1,13 @@
+compile_manifest: wrote /gen/out/run.rds8vp/manifest.json (659937 bytes)
+--- isolation.json
+{"connect_error": "OSError ENETUNREACH", "connect_probe": "192.0.2.1:5432", "interfaces": ["lo"]}
+--- dbt-stdout.log
+[0m23:52:40  Running with dbt=1.12.5
+[0m23:52:41  Registered adapter: postgres=1.11.0
+[0m23:52:42  Found 19 models, 13 data tests, 8 sources, 493 macros
+[0m23:52:42  
+[0m23:52:42  Concurrency: 1 threads (target='gen')
+[0m23:52:42  
+--- fresh manifest sha256 18cf65cebfae1e8f1640da5ef161cdfa1d78df12ae9c4e85d9be44a6b50a958f
+--- committed manifest sha256 74d7569f3a09c4e70b364970c8da7abcc8a76dda4ab6e5028780542682c62085
+gen_manifest: manifest-check FAILED: the committed manifest differs from a fresh offline compile

@@ -1,0 +1,13 @@
+compile_manifest: wrote /gen/out/run.uImxJl/manifest.json (659939 bytes)
+--- isolation.json
+{"connect_error": "OSError ENETUNREACH", "connect_probe": "192.0.2.1:5432", "interfaces": ["lo"]}
+--- dbt-stdout.log
+[0m23:52:36  Running with dbt=1.12.5
+[0m23:52:36  Registered adapter: postgres=1.11.0
+[0m23:52:37  Found 19 models, 13 data tests, 8 sources, 493 macros
+[0m23:52:37  
+[0m23:52:37  Concurrency: 1 threads (target='gen')
+[0m23:52:37  
+--- fresh manifest sha256 987583dbc208df6ee552dc8432a302aeb844338cce0ff763b68651650a1897be
+--- committed manifest sha256 74d7569f3a09c4e70b364970c8da7abcc8a76dda4ab6e5028780542682c62085
+gen_manifest: manifest-check FAILED: the committed manifest differs from a fresh offline compile

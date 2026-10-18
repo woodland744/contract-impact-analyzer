@@ -1,0 +1,13 @@
+compile_manifest: wrote /gen/out/run.OMS4DX/manifest.json (659937 bytes)
+--- isolation.json
+{"connect_error": "OSError ENETUNREACH", "connect_probe": "192.0.2.1:5432", "interfaces": ["lo"]}
+--- dbt-stdout.log
+[0m23:52:56  Running with dbt=1.12.5
+[0m23:52:56  Registered adapter: postgres=1.11.0
+[0m23:52:58  Found 19 models, 13 data tests, 8 sources, 493 macros
+[0m23:52:58  
+[0m23:52:58  Concurrency: 1 threads (target='gen')
+[0m23:52:58  
+--- fresh manifest sha256 74d7569f3a09c4e70b364970c8da7abcc8a76dda4ab6e5028780542682c62085
+--- committed manifest sha256 74d7569f3a09c4e70b364970c8da7abcc8a76dda4ab6e5028780542682c62085
+gen_manifest: manifest-check passed (byte for byte)
