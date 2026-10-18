@@ -51,14 +51,14 @@ control identity-ignores-started-at scripts/check_compose.py \
   '            identity = {(c["Id"], (c.get("State") or {}).get("StartedAt"), c.get("RestartCount") or 0)' \
   '            identity = {(c["Id"], baseline.get(service, (0, 0))[1], c.get("RestartCount") or 0)' \
   tests/infra/test_check_compose.py::test_the_identity_baseline_catches_a_restart_that_leaves_the_restart_count_at_zero \
-  'assert result.returncode == 1' \
+  'assert "FAIL container_replaced: dev is [('"'"'" in result.stdout' \
   "${compose_env[@]}"
 
 control tree-label-not-compared scripts/check_compose.py \
   '            if labels.get("jobs.tree") != host.get("git_tree"):' \
   '            if False:' \
   "tests/infra/test_check_compose.py::test_an_image_not_built_from_heads_tree_fails[$zeros]" \
-  'assert result.returncode == 1' \
+  'assert "FAIL stale_image_tree: dev runs an image whose jobs.tree label is not HEAD'"'"'s tree hash" in result.stdout' \
   "${compose_env[@]}"
 
 control stack-not-required scripts/check_compose.py \
