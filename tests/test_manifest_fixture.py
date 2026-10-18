@@ -8,9 +8,17 @@ import pytest
 
 REPO = Path(__file__).resolve().parents[1]
 MANIFEST_PATH = REPO / "fixtures" / "streaming" / "manifest.json"
-spec = importlib.util.spec_from_file_location("normalise_manifest", REPO / "gen" / "normalise_manifest.py")
-normalise_manifest = importlib.util.module_from_spec(spec)
-spec.loader.exec_module(normalise_manifest)
+
+
+def load_gen_module(name):
+    spec = importlib.util.spec_from_file_location(name, REPO / "gen" / f"{name}.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+normalise_manifest = load_gen_module("normalise_manifest")
+compile_manifest = load_gen_module("compile_manifest")
 
 
 @pytest.fixture(scope="module")
@@ -35,9 +43,12 @@ def test_the_manifest_holds_19_models_and_13_tests_each_compiled(manifest):
 
 
 def test_the_manifest_is_compiled_in_full_mode(manifest):
-    """KTD5: no build_mode var is passed, so the project default applies; the binding says the same."""
-    assert manifest["nodes"]["model.booking_analytics.stg_ledger"]["config"]["materialized"] == "run_scoped"
-    assert "build_mode" not in json.dumps(manifest["metadata"])
+    """KTD5: no build_mode var is passed, so the project default (full) applies, and what the compiled SQL
+    shows depends on it: affected_group is empty in full mode, and the mart carries nothing forward from it."""
+    group = manifest["nodes"]["model.booking_analytics.affected_group"]["compiled_code"]
+    assert group.endswith("where false\n")
+    mart = manifest["nodes"]["model.booking_analytics.mart_booking_daily"]
+    assert mart["depends_on"]["nodes"] == ["model.booking_analytics.fct_booking"]
 
 
 def test_the_manifest_has_the_eight_sources(manifest):
@@ -92,15 +103,25 @@ def test_the_file_is_sorted_compact_ascii_with_a_final_newline():
 def raw_manifest(**metadata):
     base = {"metadata": {"generated_at": "now", "invocation_id": "x", "invocation_started_at": "now",
                          "run_started_at": "now", "env": {"SECRET": "v"}, "user_id": "u"},
-            "nodes": {"a": {"created_at": 1.5, "n": [{"created_at": 2.5}]}}}
+            "nodes": {"a": {"created_at": 1.5}}, "macros": {"m": {"created_at": 2.5}}}
     base["metadata"].update(metadata)
     return json.dumps(base).encode()
 
 
-def test_normalise_fixes_every_volatile_field_at_any_depth():
+def test_normalise_fixes_every_volatile_field():
     result = json.loads(normalise_manifest.normalise(raw_manifest()))
     assert result["metadata"] == normalise_manifest.FIXED_METADATA
-    assert result["nodes"] == {"a": {"created_at": 0, "n": [{"created_at": 0}]}}
+    assert result["nodes"] == {"a": {"created_at": 0}} and result["macros"] == {"m": {"created_at": 0}}
+
+
+def test_normalise_refuses_a_created_at_that_is_not_a_collection_entrys_timestamp():
+    """A column named created_at is data: zeroing it would hide a change, so the run fails instead."""
+    for nested in ({"columns": {"created_at": {"name": "created_at"}}}, {"n": [{"created_at": 2.5}]}):
+        raw = json.loads(raw_manifest())
+        raw["nodes"]["a"].update(nested)
+        with pytest.raises(normalise_manifest.NormaliseError) as caught:
+            normalise_manifest.normalise(json.dumps(raw).encode())
+        assert "created_at" in str(caught.value) and "2.5" not in str(caught.value)
 
 
 def test_normalise_is_deterministic_for_different_volatile_input():
@@ -130,3 +151,17 @@ def test_normalise_escapes_non_ascii_text():
     result = normalise_manifest.normalise(raw)
     result.decode("ascii")
     assert b"caf\\u00e9" in result
+
+
+def test_the_generator_reads_the_memory_limit_counters_and_names_only_the_bad_ones():
+    events = compile_manifest.parse_memory_events(b"low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0\n")
+    assert events["oom_kill"] == 0 and compile_manifest.memory_limit_problems(events) == []
+    for counter in ("max", "oom", "oom_kill"):
+        hit = {**events, counter: 3}
+        assert compile_manifest.memory_limit_problems(hit) == [counter]
+    assert compile_manifest.memory_limit_problems({"max": 1, "oom": 0, "oom_kill": 2}) == ["max", "oom_kill"]
+
+
+def test_a_memory_events_file_without_the_counters_fails_closed():
+    assert compile_manifest.memory_limit_problems(compile_manifest.parse_memory_events(b"low 0\n")) == [
+        "max", "oom", "oom_kill"]

@@ -71,8 +71,8 @@ control stack-not-required scripts/check_compose.py \
 control gen-network-allowed scripts/check_compose.py \
   '    if name in NO_NETWORK_SERVICES and (svc.get("network_mode") != "none" or svc.get("networks")):' \
   '    if False:' \
-  tests/infra/test_check_compose.py::test_live_config_passes \
-  'assert result.returncode == 0, result.stdout + result.stderr' \
+  "tests/infra/test_check_compose.py::test_violation_fails_with_its_reason[gen_network-change0]" \
+  'assert f"FAIL {reason}:" in result.stdout' \
   "${compose_env[@]}"
 
 control fact-negative-vacuous scripts/check_compose.py \
@@ -154,16 +154,74 @@ control whole-record-column-bound fixtures/streaming/binding.json \
 
 # The manifest: its normalisation, and the byte comparison of manifest-check
 control normalise-keeps-created-at gen/normalise_manifest.py \
-  '                    item[key] = 0' \
-  '                    item[key] = item[key]' \
-  tests/test_manifest_fixture.py::test_normalise_fixes_every_volatile_field_at_any_depth \
-  'assert result["nodes"] == {"a": {"created_at": 0, "n": [{"created_at": 0}]}}'
+  '                entry["created_at"] = 0' \
+  '                entry["created_at"] = entry["created_at"]' \
+  tests/test_manifest_fixture.py::test_normalise_fixes_every_volatile_field \
+  'assert result["nodes"] == {"a": {"created_at": 0}} and result["macros"] == {"m": {"created_at": 0}}'
 
 control path-check-removed gen/normalise_manifest.py \
   '            if path in text:' \
   '            if False:' \
   tests/test_manifest_fixture.py::test_normalise_refuses_a_forbidden_path_without_rewriting_or_echoing_it \
   'with pytest.raises(normalise_manifest.NormaliseError) as caught:'
+
+control created-at-data-zeroed gen/normalise_manifest.py \
+  '            if key == "created_at" and not (depth == 2 and child == 0):' \
+  '            if False:' \
+  tests/test_manifest_fixture.py::test_normalise_refuses_a_created_at_that_is_not_a_collection_entrys_timestamp \
+  'with pytest.raises(normalise_manifest.NormaliseError) as caught:'
+
+control full-mode-not-asserted fixtures/streaming/manifest.json \
+  'Empty in full mode.\n\n\nselect '"'"'impact_fixture'"'"'::text as run_id, null::text as kind, null::text as key where false\n"' \
+  'Empty in full mode.\n\n\nselect '"'"'impact_fixture'"'"'::text as run_id, null::text as kind, null::text as key\n"' \
+  tests/test_manifest_fixture.py::test_the_manifest_is_compiled_in_full_mode \
+  'assert group.endswith("where false\n")'
+
+control memory-limit-counters-ignored gen/compile_manifest.py \
+  '    return [name for name in LIMIT_COUNTERS if events.get(name) != 0]' \
+  '    return [name for name in LIMIT_COUNTERS if events.get(name, 0) > 5]' \
+  tests/test_manifest_fixture.py::test_the_generator_reads_the_memory_limit_counters_and_names_only_the_bad_ones \
+  'assert compile_manifest.memory_limit_problems(hit) == [counter]'
+
+control dirty-tree-accepted scripts/check_compose.py \
+  '    if host.get("git_dirty") is not False:' \
+  '    if False:' \
+  tests/infra/test_check_compose.py::test_a_dirty_working_tree_fails \
+  'assert "FAIL dirty_tree: the working tree is not clean" in result.stdout, result.stdout' \
+  "${compose_env[@]}"
+
+control evidence-accepts-a-dirty-tree scripts/evidence.py \
+  '    if host.get("git_dirty") is not False:' \
+  '    if False:' \
+  tests/infra/test_evidence.py::test_header_refuses_a_dirty_working_tree \
+  'assert result.returncode == 1 and "the working tree is not clean" in result.stderr'
+
+# The work runs inside the checked stack: the second check is part of the script
+clone_control check-stack-skips-the-second-check scripts/check_stack.sh \
+  '    check "$facts-after"' \
+  '    true' \
+  'FAIL: unexpected sequence' \
+  bash tests/infra/test_check_stack.sh
+
+# Another project's gen container is another runner
+clone_control exclusive-ignores-gen scripts/run_exclusive.sh \
+  '($3 == "dev" || $3 == "gen")' \
+  '($3 == "dev")' \
+  'FAIL: expected exit 3, got 0' \
+  bash tests/infra/test_run_exclusive.sh
+
+# The evidence: statuses are pinned, and every cited raw file is tracked
+control evidence-row-flipped docs/evidence/m1.md \
+  '| 3 | Every compose negative control is rejected for its own reason | **passed** |' \
+  '| 3 | Every compose negative control is rejected for its own reason | **failed** |' \
+  tests/test_evidence_m1.py::test_every_row_of_the_exit_check_table_has_its_pinned_status \
+  'assert mismatches(DOC.read_bytes().decode("utf-8"), EXPECTED) == []'
+
+clone_control evidence-cites-an-untracked-file docs/evidence/m1.md \
+  '`m1-stack-facts-baseline.txt`' \
+  '`m1-stack-facts-baseline-gone.txt`' \
+  'FAIL: docs/evidence/m1.md cites a raw file that is not tracked' \
+  bash tests/infra/test_evidence_files.sh
 
 committed_control manifest-check-compares-nothing scripts/gen_manifest.sh \
   '  if cmp -s "$out/manifest.json" "$committed"; then' \

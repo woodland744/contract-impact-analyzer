@@ -57,7 +57,7 @@ MOUNT_REASONS = {"oracle": "oracle_mounts", "gen": "gen_mounts"}
 RENDERED_NEGATIVES = {"bind_outside_repo", "cap_add", "docker_socket", "gen_mounts", "gen_network", "host_network",
                       "oracle_mounts", "over_budget", "privileged", "repo_mount", "swap_not_capped", "unlabelled",
                       "user_mismatch"}
-FACT_NEGATIVES = {"container_replaced", "stack_not_running", "stale_image_tree"}
+FACT_NEGATIVES = {"container_replaced", "dirty_tree", "stack_not_running", "stale_image_tree"}
 REQUIRED_NEGATIVES = RENDERED_NEGATIVES | FACT_NEGATIVES
 
 # Service keys this stack uses. Anything else is rejected, so a new isolation-relevant key
@@ -276,6 +276,8 @@ def read_baseline(facts):
 def check_stack(fail, config, containers, baseline, images, host):
     """The running stack as a whole: dev and the oracle run, each is the container the stack start recorded
     (Id and State.StartedAt, so `docker compose restart` shows), and each image carries HEAD's tree hash."""
+    if host.get("git_dirty") is not False:
+        fail("dirty_tree", "the working tree is not clean: the code the stack runs is bind-mounted, so jobs.tree proves nothing")
     ours = {}
     for c in containers:
         labels = c["Config"].get("Labels") or {}
@@ -369,8 +371,8 @@ def stack_reasons(config, host, containers, processes, images, baseline):
     return {reason for reason, _ in check_containers(config, host, containers, processes, images, baseline)[0]}
 
 
-def fact_negatives(config, containers, images, baseline):
-    """The negative controls made from the stack's own facts: {reason: (containers, images, baseline)}."""
+def fact_negatives(config, host, containers, images, baseline):
+    """The negative controls made from the stack's own facts: {reason: (host, containers, images, baseline)}."""
     ours = [c for c in containers
             if (c["Config"].get("Labels") or {}).get("com.docker.compose.project") == config.get("name")]
 
@@ -386,9 +388,10 @@ def fact_negatives(config, containers, images, baseline):
     for image in stale.values():
         image.setdefault("Config", {}).setdefault("Labels", {})["jobs.tree"] = "0" * 40
     return {
-        "container_replaced": (containers, images, restarted),
-        "stack_not_running": (without_oracle, images, baseline),
-        "stale_image_tree": (containers, stale, baseline),
+        "container_replaced": (host, containers, images, restarted),
+        "dirty_tree": ({**host, "git_dirty": True}, containers, images, baseline),
+        "stack_not_running": (host, without_oracle, images, baseline),
+        "stale_image_tree": (host, containers, stale, baseline),
     }
 
 
@@ -412,8 +415,9 @@ def check_negatives(facts, host, repo, config, containers, processes, images, ba
             print(f"negative {reason}: NOT rejected for {reason} (got {', '.join(got)})")
             ok = False
     base = stack_reasons(config, host, containers, processes, images, baseline)
-    for reason, (n_containers, n_images, n_baseline) in sorted(fact_negatives(config, containers, images, baseline).items()):
-        got = stack_reasons(config, host, n_containers, processes, n_images, n_baseline)
+    for reason, (n_host, n_containers, n_images, n_baseline) in sorted(
+            fact_negatives(config, host, containers, images, baseline).items()):
+        got = stack_reasons(config, n_host, n_containers, processes, n_images, n_baseline)
         if reason in base:
             print(f"negative {reason}: the real facts already show {reason}, so the control proves nothing")
             ok = False

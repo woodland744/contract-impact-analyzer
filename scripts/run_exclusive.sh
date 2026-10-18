@@ -46,11 +46,15 @@ if ! flock -n 9; then
 fi
 export RUN_EXCLUSIVE_HOLDER="$name"
 
-# A dev container of this run's own project (its idle stack) is not another runner.
-active=$(docker ps --filter label=jobs.repo=contract-impact-analyzer --filter label=com.docker.compose.service=dev \
-  --format '{{.ID}} {{.Label "com.docker.compose.project"}}' | awk -v p="$project" '$2 != p {print $1}')
+# A dev or gen container (the two that do heavy work) of another project of this repo is another runner; those
+# of this run's own project (its idle stack) are not. The lock is per checkout, so this probe is what keeps a
+# runner in a fresh clone and one in the shared tree apart.
+active=$(docker ps --filter label=jobs.repo=contract-impact-analyzer \
+  --format '{{.ID}} {{.Label "com.docker.compose.project"}} {{.Label "com.docker.compose.service"}}' \
+  | awk -v p="$project" '$2 != p && ($3 == "dev" || $3 == "gen") {print $1}')
 if [ -n "$active" ]; then
-  echo "run_exclusive: another dev runner is active ($(echo $active)); not starting $name" >&2
+  active_ids=$(echo $active)
+  echo "run_exclusive: another dev or gen runner is active ($active_ids); not starting $name" >&2
   exit 3
 fi
 

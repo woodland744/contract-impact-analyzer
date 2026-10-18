@@ -110,10 +110,14 @@ pass "a nested call runs under the outer lock"
 # container of the wrapper's own project (a run's idle stack, scripts/stack.sh) is not another runner.
 dev_limits=(--cpus 1 --memory 1280m --memory-swap 1280m --label com.docker.compose.service=dev)
 holder "${dev_limits[@]}" --label com.docker.compose.project=exclusive-selftest-other
-expect_refusal 3 "another dev runner is active"
-expect_refusal 3 "another dev runner is active" --starts oracle
+expect_refusal 3 "another dev or gen runner is active"
+expect_refusal 3 "another dev or gen runner is active" --starts oracle
 remove_holders
-pass "a running dev container of another project refuses every start"
+holder --cpus 1 --memory 1024m --memory-swap 1024m --label com.docker.compose.service=gen \
+  --label com.docker.compose.project=exclusive-selftest-other
+expect_refusal 3 "another dev or gen runner is active" --starts gen
+remove_holders
+pass "a running dev or gen container of another project refuses every start"
 holder "${dev_limits[@]}" --label com.docker.compose.project=exclusive-selftest-own
 out=$(COMPOSE_PROJECT_NAME=exclusive-selftest-own wrapper exclusive-selftest -- true) || fail "the run's own dev container refused the start: $out"
 set +e

@@ -24,12 +24,13 @@ if not os.environ.get("CIA_FACTS"):
     pytest.fail("CIA_FACTS is not set; run these tests through `make test-py`", pytrace=False)
 FACTS = REPO / os.environ["CIA_FACTS"]
 VALID = json.loads((FACTS / "compose.json").read_bytes())
-HOST = json.loads((FACTS / "host.json").read_bytes())
+# The facts may come from a dirty tree while a developer iterates; the rules are tested on a clean one.
+HOST = {**json.loads((FACTS / "host.json").read_bytes()), "git_dirty": False}
 ROOT = HOST["repo_root"]
 NEGATIVES = ["bind_outside_repo", "cap_add", "docker_socket", "gen_mounts", "gen_network", "host_network",
              "oracle_mounts", "over_budget", "privileged", "repo_mount", "swap_not_capped", "unlabelled",
              "user_mismatch"]
-FACT_NEGATIVES = ["container_replaced", "stack_not_running", "stale_image_tree"]
+FACT_NEGATIVES = ["container_replaced", "dirty_tree", "stack_not_running", "stale_image_tree"]
 # The live project: the interactive one, or this run's project (KTD2).
 LIVE = VALID["name"]
 MIB = 1024**2
@@ -581,6 +582,22 @@ def test_an_image_not_built_from_heads_tree_fails(tmp_path, label):
     assert result.returncode == 1
     assert "FAIL stale_image_tree: dev runs an image whose jobs.tree label is not HEAD's tree hash" in result.stdout
     assert "FAIL stale_image_tree: oracle" not in result.stdout
+
+
+def test_a_dirty_working_tree_fails(tmp_path):
+    """The code is bind-mounted, so an image labelled with HEAD's tree says nothing about a dirty tree."""
+    facts = write_facts(tmp_path, VALID)
+    (facts / "host.json").write_text(json.dumps({**HOST, "git_dirty": True}), "utf-8")
+    result = run(facts)
+    assert result.returncode == 1
+    assert "FAIL dirty_tree: the working tree is not clean" in result.stdout, result.stdout
+    assert "negative dirty_tree: the real facts already show dirty_tree" in result.stdout
+
+
+def test_a_host_fact_without_git_dirty_fails_closed(tmp_path):
+    facts = write_facts(tmp_path, VALID)
+    (facts / "host.json").write_text(json.dumps({k: v for k, v in HOST.items() if k != "git_dirty"}), "utf-8")
+    assert "FAIL dirty_tree:" in run(facts).stdout
 
 
 def test_a_fact_negative_that_the_real_facts_already_show_proves_nothing(tmp_path):

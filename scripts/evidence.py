@@ -134,6 +134,9 @@ def main(argv=None):
         return 0
 
     host = read_json(args.facts / "host.json")
+    if host.get("git_dirty") is not False:
+        print("evidence header: the working tree is not clean; evidence must come from committed code", file=sys.stderr)
+        return 1
     header = {
         "collected_at": host["collected_at"],
         "git": {"commit": host["git_commit"], "tree": host.get("git_tree"), "dirty": host["git_dirty"]},

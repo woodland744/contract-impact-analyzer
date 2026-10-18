@@ -48,11 +48,19 @@ for _ in $(seq 50); do [ "$(count)" -gt 0 ] && break; sleep 0.1; done
 sleep 1
 bash "$repo/scripts/scratch.sh" reclaim "$racing" > /dev/null
 mid=$(count)
-sleep 3   # the marker is written now, with the lock still held
+# Wait for the marker itself (no fixed sleep), so the second reclaim meets a directory that is marked AND locked.
+marker=
+for _ in $(seq 200); do
+  marker=$(compgen -G "$racing/scratch.*/.cia-scratch" || true)
+  [ -z "$marker" ] || break
+  sleep 0.1
+done
+[ -n "$marker" ] || fail "the marker was never written, so the marked-but-locked case was not reached"
+flock -n "${marker%/.cia-scratch}/.cia-scratch.lock" true && fail "the lock was not held when the marker appeared"
 bash "$repo/scripts/scratch.sh" reclaim "$racing" > /dev/null
 after=$(count)
 wait "$creator" || true
-[ "$mid" -eq 1 ] && [ "$after" -eq 1 ] && pass "a reclaim during scratch_create keeps the directory" \
+[ -n "$marker" ] && [ "$mid" -eq 1 ] && [ "$after" -eq 1 ] && pass "a reclaim during scratch_create keeps the directory" \
   || fail "a reclaim during scratch_create removed it (during the window: $mid, after the marker: $after)"
 
 # scratch_release closes the lock and removes the directory, leaving nothing behind

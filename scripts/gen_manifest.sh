@@ -24,10 +24,13 @@ cleanup() {
 }
 trap cleanup EXIT
 
+run_name=$(basename "$out")
 docker compose --project-directory "$repo" -f "$repo/compose.yaml" --profile gen run --rm --no-deps \
-  -e "GEN_RUN=$(basename "$out")" gen
+  -e "GEN_RUN=$run_name" gen
 echo "--- isolation.json"
 cat "$out/isolation.json"
+echo "--- cgroup.json (memory.events of the generator's own container, read after dbt)"
+cat "$out/cgroup.json"
 echo "--- dbt-stdout.log"
 cat "$out/dbt-stdout.log"
 fresh=$(sha256sum "$out/manifest.json")

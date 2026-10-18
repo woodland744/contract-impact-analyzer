@@ -10,18 +10,30 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parents[1]
 # Ignored by .gitignore or not part of the repo's text.
 SKIP_DIRS = {".git", "__pycache__", ".pytest_cache", "dist", "build", ".venv"}
-SKIP_PATHS = {Path("docs/evidence/raw")}
+# docs/evidence/raw is git-ignored scratch except the committed evidence under raw/m1 (and later milestones),
+# which is scanned like any other text.
+RAW = Path("docs/evidence/raw")
+COMMITTED_RAW = {RAW / "m1"}
 INVISIBLE = {"Cc", "Cf", "Zl", "Zp"}
 ALLOWED_CONTROLS = {"\t", "\n", "\r"}
-# path (relative to the repo) -> code points that file may contain raw; none need it today.
-ALLOWED = {}
+# path (relative to the repo) -> code points that file may contain raw. The nine round-1 logs hold dbt's
+# colour codes (U+001B); they are kept as recorded, and the generator now runs dbt with --no-use-colors.
+ESCAPE = {0x1B}
+ALLOWED = {f"docs/evidence/raw/m1/{name}": ESCAPE for name in (
+    "m1-make-ci.log", "m1-manifest-check-1.log", "m1-manifest-check-2.log", "m1-manifest-check-3.log",
+    "m1-manifest-drift/clean-again.txt", "m1-manifest-drift/clean.txt",
+    "m1-manifest-drift/normalisation-of-generated-at-removed.txt",
+    "m1-manifest-drift/one-byte-of-a-model-file.txt", "m1-manifest-drift/one-byte-of-the-manifest.txt")}
+
+
+def ignored_scratch(rel):
+    return rel.is_relative_to(RAW) and not any(rel.is_relative_to(kept) for kept in COMMITTED_RAW)
 
 
 def text_files(root):
     for path in sorted(root.rglob("*")):
         rel = path.relative_to(root)
-        if (not path.is_file() or SKIP_DIRS & set(rel.parts)
-                or any(rel.is_relative_to(skip) for skip in SKIP_PATHS)):
+        if not path.is_file() or SKIP_DIRS & set(rel.parts) or ignored_scratch(rel):
             continue
         data = path.read_bytes()
         if b"\0" not in data:  # binary files are not text
@@ -49,6 +61,15 @@ def test_no_text_file_contains_invisible_characters():
     for rel, data in text_files(REPO):
         found += findings(rel, data, ALLOWED.get(str(rel), ()))
     assert found == []
+
+
+def test_the_committed_evidence_is_scanned_and_scratch_is_not():
+    scanned = {str(rel) for rel, _ in text_files(REPO)}
+    assert "docs/evidence/raw/m1/m1-header.json" in scanned
+    assert "docs/evidence/m1.md" in scanned
+    assert not any(name.startswith("docs/evidence/raw/") and not name.startswith("docs/evidence/raw/m1/")
+                   for name in scanned)
+    assert set(ALLOWED) <= scanned
 
 
 def test_the_check_reports_each_kind_without_echoing_the_line(tmp_path):

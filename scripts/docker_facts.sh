@@ -43,13 +43,21 @@ compose_version=$(docker compose version --short)
 collected_at=$(date -u +%Y-%m-%dT%H:%M:%SZ)
 host_uid=$(id -u)
 host_gid=$(id -g)
+# The JSON strings too are assigned first: a substitution inside printf's arguments is not checked.
+repo_json=$(json_str "$repo")
+collected_json=$(json_str "$collected_at")
+commit_json=$(json_str "$commit")
+tree_json=$(json_str "$tree")
+docker_json=$(json_str "$docker_version")
+compose_json=$(json_str "$compose_version")
+project_json=$(json_str "$project")
 {
-  printf '{"uid": %d, "gid": %d, "repo_root": %s, ' "$host_uid" "$host_gid" "$(json_str "$repo")"
-  printf '"collected_at": %s, ' "$(json_str "$collected_at")"
-  printf '"git_commit": %s, "git_tree": %s, "git_dirty": %s, ' "$(json_str "$commit")" "$(json_str "$tree")" "$dirty"
-  printf '"docker_version": %s, ' "$(json_str "$docker_version")"
-  printf '"compose_version": %s, ' "$(json_str "$compose_version")"
-  printf '"compose_project": %s}\n' "$(json_str "$project")"
+  printf '{"uid": %d, "gid": %d, "repo_root": %s, ' "$host_uid" "$host_gid" "$repo_json"
+  printf '"collected_at": %s, ' "$collected_json"
+  printf '"git_commit": %s, "git_tree": %s, "git_dirty": %s, ' "$commit_json" "$tree_json" "$dirty"
+  printf '"docker_version": %s, ' "$docker_json"
+  printf '"compose_version": %s, ' "$compose_json"
+  printf '"compose_project": %s}\n' "$project_json"
 } > "$out/host.json"
 
 images=$(compose --profile '*' config --images | sort -u)

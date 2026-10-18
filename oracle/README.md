@@ -9,4 +9,4 @@ library and nothing else; there is no repo mount and no `src/`.
 `check.py` proves that isolation by content (every file in the container is either in the image
 manifest with the same SHA-256, or an allowlisted data file under `/oracle`), then checks the
 interpreter and the mount table. `manifest.py` is the one walk the image build and `check.py` share.
-`make oracle-check` runs it. The replay itself is added with the expectations (milestone M2).
+`make oracle-check` runs it in the oracle container. The replay itself is added with the expectations (milestone M2).

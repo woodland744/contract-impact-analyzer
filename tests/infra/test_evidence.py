@@ -39,6 +39,16 @@ def test_env_check_reports_utc():
     assert "locales" not in report  # the analyzer does nothing locale-sensitive (plan: no locale proof)
 
 
+def test_header_refuses_a_dirty_working_tree(tmp_path):
+    facts = write_facts(tmp_path)
+    host = json.loads((facts / "host.json").read_text("utf-8"))
+    (facts / "host.json").write_text(json.dumps({**host, "git_dirty": True}), "utf-8")
+    out = tmp_path / "header.json"
+    result = run("header", "--facts", str(facts), "--out", str(out))
+    assert result.returncode == 1 and "the working tree is not clean" in result.stderr
+    assert not out.exists()
+
+
 def test_env_check_fails_outside_utc_without_echoing_the_zone():
     result = run("env-check", env={"TZ": "Europe/Istanbul"})
     assert result.returncode == 1
