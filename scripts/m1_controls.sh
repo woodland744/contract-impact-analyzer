@@ -153,9 +153,10 @@ control whole-record-column-bound fixtures/streaming/binding.json \
   'assert not bound & WHOLE_RECORD'
 
 # The manifest: its normalisation, and the byte comparison of manifest-check
-control normalise-keeps-created-at gen/normalise_manifest.py \
+control normalise-rewrites-other-fields gen/normalise_manifest.py \
   '                entry["created_at"] = 0' \
-  '                entry["created_at"] = entry["created_at"]' \
+  '                entry["created_at"] = 0
+                entry["name"] = "rewritten"' \
   tests/test_manifest_fixture.py::test_normalise_fixes_every_volatile_field \
   'assert result["nodes"] == {"a": {"created_at": 0}} and result["macros"] == {"m": {"created_at": 0}}'
 
