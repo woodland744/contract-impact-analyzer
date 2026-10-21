@@ -1,0 +1,17 @@
+F
+=================================== FAILURES ===================================
+_____________ test_every_baseline_field_is_bound_and_nothing_else ______________
+
+    def test_every_baseline_field_is_bound_and_nothing_else():
+>       assert set(BINDING["fields"]) == baseline_fields()
+E       AssertionError: assert {'/amount_min...omer_id', ...} == {'/amount_min...omer_id', ...}
+E         
+E         Extra items in the right set:
+E         '/status'
+E         Use -v to get more diff
+
+tests/test_binding_fixture.py:48: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_binding_fixture.py::test_every_baseline_field_is_bound_and_nothing_else
+!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+1 failed in 0.07s

@@ -1,0 +1,16 @@
+{
+  "hardening_problems": [],
+  "walk_problems": [],
+  "manifest_entries": 5588,
+  "mounts": [
+    "bin",
+    "binding.json",
+    "cases",
+    "expected"
+  ],
+  "mounts_ok": true,
+  "packages_importable": [],
+  "forbidden_paths": [],
+  "uid": 1000,
+  "result": "passed"
+}
