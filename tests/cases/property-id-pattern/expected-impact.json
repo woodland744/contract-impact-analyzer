@@ -1,0 +1,20 @@
+{"expected_version": 1, "complete": true, "exit": 1, "not_landed": [],
+ "impacted": {
+  "model:stg_ledger": {"/property_id=direct": ["property_id"]},
+  "model:fct_booking_event": {"/property_id=direct": ["property_id"]},
+  "model:fct_booking": {"/property_id=direct": ["property_id"], "/property_id=indirect": ["property_resolved", "property_region"]},
+  "model:mart_booking_daily": {"/property_id=indirect": ["run_id", "date", "region", "currency", "bookings", "cancelled_bookings", "active_booking_value_minor"]},
+  "model:published_fct_booking": {"/property_id=direct": ["property_id"], "/property_id=indirect": ["property_resolved", "property_region"]},
+  "model:published_mart_booking_daily": {"/property_id=indirect": ["run_id", "date", "region", "currency", "bookings", "cancelled_bookings", "active_booking_value_minor"]},
+  "model:unresolved_keys": {"/property_id=direct": ["key"], "/property_id=indirect": ["run_id", "kind", "as_of", "referenced_by"]},
+  "test:not_null_fct_booking_property_region": {"/property_id=indirect": ["property_region"]},
+  "test:accepted_values_unresolved_keys_kind__customer__property__fee_booking__reversal_parent": {"/property_id=indirect": ["kind"]},
+  "test:marts_reconcile": {"/property_id=indirect": ["problem"]},
+  "test:unique_grain_per_run": {"/property_id=indirect": ["model", "copies"]},
+  "query:active_booking_value.sql": {"/property_id=indirect": ["active_booking_value_minor"]},
+  "query:bookings.sql": {"/property_id=indirect": ["bookings"]},
+  "query:cancellation_rate.sql": {"/property_id=indirect": ["numerator", "denominator", "rate"]},
+  "query:daily_trend_booking.sql": {"/property_id=indirect": ["date", "bookings", "cancelled_bookings", "active_booking_value_minor"]},
+  "query:detail.sql": {"/property_id=indirect": ["matching", "booking_id", "booking_version", "status", "amount_minor", "currency", "booked_at", "customer_segment", "property_region"]}
+ },
+ "possibly_impacted": [], "engine_unresolved": {}}

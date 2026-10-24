@@ -1,0 +1,3 @@
+{"case": "currency-enum-removed", "covers": ["R18 name matching across sources"], "new_contract": "new.contract.yaml",
+ "edits": ["/schema/properties/currency/enum"],
+ "changed_fields": ["/currency"], "whole_record": false, "override": null}

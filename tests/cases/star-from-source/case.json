@@ -1,0 +1,6 @@
+{"case": "star-from-source", "covers": ["AE6"], "new_contract": "new.contract.yaml",
+ "edits": ["/schema/properties/status/enum"],
+ "changed_fields": ["/status"], "whole_record": false,
+ "override": {"node": "model:stg_ledger",
+              "compiled_code": "select * from \"booking\".\"ingest\".\"ledger\"",
+              "unresolved_code": "unexpandable_star"}}

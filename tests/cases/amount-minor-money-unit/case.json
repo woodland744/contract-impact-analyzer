@@ -1,0 +1,3 @@
+{"case": "amount-minor-money-unit", "covers": ["AE7"], "new_contract": "new.contract.yaml",
+ "edits": ["/semantics/money/~1amount_minor/unit"],
+ "changed_fields": ["/amount_minor"], "whole_record": false, "override": null}

@@ -1,0 +1,4 @@
+{"case": "property-id-pattern", "covers": ["AE4"], "new_contract": "new.contract.yaml",
+ "edits": ["/schema/properties/property_id/$ref", "/schema/properties/property_id/pattern",
+           "/schema/properties/property_id/type"],
+ "changed_fields": ["/property_id"], "whole_record": false, "override": null}

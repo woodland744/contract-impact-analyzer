@@ -1,0 +1,23 @@
+{"expected_version": 1, "complete": true, "exit": 1, "not_landed": [],
+ "impacted": {
+  "model:stg_ledger": {"/booking_id=direct": ["booking_id"]},
+  "model:fct_booking_event": {"/booking_id=direct": ["booking_id"]},
+  "model:fct_booking": {"/booking_id=direct": ["booking_id"], "/booking_id=indirect": ["run_id", "booking_version", "event_id", "status", "amount_minor", "currency", "booked_at", "customer_id", "property_id", "customer_resolved", "customer_segment", "property_resolved", "property_region"]},
+  "model:fct_booking_fee": {"/booking_id=direct": ["booking_resolved"]},
+  "model:mart_booking_daily": {"/booking_id=indirect": ["run_id", "date", "region", "currency", "bookings", "cancelled_bookings", "active_booking_value_minor"]},
+  "model:published_fct_booking": {"/booking_id=direct": ["booking_id"], "/booking_id=indirect": ["run_id", "booking_version", "event_id", "status", "amount_minor", "currency", "booked_at", "customer_id", "property_id", "customer_resolved", "customer_segment", "property_resolved", "property_region"]},
+  "model:published_mart_booking_daily": {"/booking_id=indirect": ["run_id", "date", "region", "currency", "bookings", "cancelled_bookings", "active_booking_value_minor"]},
+  "model:unresolved_keys": {"/booking_id=direct": ["referenced_by"], "/booking_id=indirect": ["run_id", "kind", "key", "as_of"]},
+  "test:accepted_values_fct_booking_status__confirmed__cancelled__deleted": {"/booking_id=indirect": ["status"]},
+  "test:not_null_fct_booking_customer_segment": {"/booking_id=indirect": ["customer_segment"]},
+  "test:not_null_fct_booking_property_region": {"/booking_id=indirect": ["property_region"]},
+  "test:accepted_values_unresolved_keys_kind__customer__property__fee_booking__reversal_parent": {"/booking_id=indirect": ["kind"]},
+  "test:marts_reconcile": {"/booking_id=indirect": ["problem"]},
+  "test:unique_grain_per_run": {"/booking_id=indirect": ["model", "copies"]},
+  "query:active_booking_value.sql": {"/booking_id=indirect": ["active_booking_value_minor"]},
+  "query:bookings.sql": {"/booking_id=indirect": ["bookings"]},
+  "query:cancellation_rate.sql": {"/booking_id=indirect": ["numerator", "denominator", "rate"]},
+  "query:daily_trend_booking.sql": {"/booking_id=indirect": ["date", "bookings", "cancelled_bookings", "active_booking_value_minor"]},
+  "query:detail.sql": {"/booking_id=direct": ["booking_id"], "/booking_id=indirect": ["matching", "booking_version", "status", "amount_minor", "currency", "booked_at", "customer_segment", "property_region"]}
+ },
+ "possibly_impacted": [], "engine_unresolved": {}}

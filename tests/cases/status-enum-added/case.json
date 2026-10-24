@@ -1,0 +1,3 @@
+{"case": "status-enum-added", "covers": ["AE3"], "new_contract": "new.contract.yaml",
+ "edits": ["/schema/properties/status/enum"],
+ "changed_fields": ["/status"], "whole_record": false, "override": null}

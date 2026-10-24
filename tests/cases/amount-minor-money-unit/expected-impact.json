@@ -1,0 +1,14 @@
+{"expected_version": 1, "complete": true, "exit": 1, "not_landed": [],
+ "impacted": {
+  "model:stg_ledger": {"/amount_minor=direct": ["amount_minor"]},
+  "model:fct_booking_event": {"/amount_minor=direct": ["amount_minor"]},
+  "model:fct_booking": {"/amount_minor=direct": ["amount_minor"]},
+  "model:mart_booking_daily": {"/amount_minor=direct": ["active_booking_value_minor"]},
+  "model:published_fct_booking": {"/amount_minor=direct": ["amount_minor"]},
+  "model:published_mart_booking_daily": {"/amount_minor=direct": ["active_booking_value_minor"]},
+  "test:marts_reconcile": {"/amount_minor=indirect": ["problem"]},
+  "query:active_booking_value.sql": {"/amount_minor=direct": ["active_booking_value_minor"]},
+  "query:daily_trend_booking.sql": {"/amount_minor=direct": ["active_booking_value_minor"]},
+  "query:detail.sql": {"/amount_minor=direct": ["amount_minor"]}
+ },
+ "possibly_impacted": [], "engine_unresolved": {}}

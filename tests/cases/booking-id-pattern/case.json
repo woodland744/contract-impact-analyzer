@@ -1,0 +1,4 @@
+{"case": "booking-id-pattern", "covers": ["R18 name matching across sources"], "new_contract": "new.contract.yaml",
+ "edits": ["/schema/properties/booking_id/$ref", "/schema/properties/booking_id/pattern",
+           "/schema/properties/booking_id/type"],
+ "changed_fields": ["/booking_id"], "whole_record": false, "override": null}

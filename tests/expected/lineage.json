@@ -1,0 +1,517 @@
+{
+  "lineage_version": 1,
+  "nodes": {
+    "model:affected": {
+      "depends_on": ["stg_fee_entry", "stg_ledger"],
+      "columns": ["run_id", "kind", "key"],
+      "edges": {"run_id": [], "kind": [], "key": []},
+      "rows": []
+    },
+    "model:affected_group": {
+      "depends_on": [],
+      "columns": ["run_id", "kind", "key"],
+      "edges": {"run_id": [], "kind": [], "key": []},
+      "rows": []
+    },
+    "model:dim_customer_history": {
+      "depends_on": ["dimension_conflict", "stg_dimension_revision"],
+      "columns": ["run_id", "natural_key", "revision", "valid_from", "valid_to", "is_current", "recorded_at", "segment"],
+      "edges": {
+        "run_id": [],
+        "natural_key": ["stg_dimension_revision.natural_key"],
+        "revision": ["stg_dimension_revision.revision"],
+        "valid_from": ["stg_dimension_revision.valid_from"],
+        "valid_to": ["stg_dimension_revision.valid_from", "~stg_dimension_revision.natural_key"],
+        "is_current": ["stg_dimension_revision.valid_from", "~stg_dimension_revision.natural_key"],
+        "recorded_at": ["stg_dimension_revision.recorded_at"],
+        "segment": ["stg_dimension_revision.attributes"]
+      },
+      "rows": ["dimension_conflict.#rows", "dimension_conflict.load_seq", "dimension_conflict.run_id",
+               "stg_dimension_revision.#rows", "stg_dimension_revision.dimension_name",
+               "stg_dimension_revision.load_seq", "stg_dimension_revision.natural_key",
+               "stg_dimension_revision.revision", "stg_dimension_revision.run_id",
+               "stg_dimension_revision.valid_from"]
+    },
+    "model:dim_property_history": {
+      "depends_on": ["dimension_conflict", "stg_dimension_revision"],
+      "columns": ["run_id", "natural_key", "revision", "valid_from", "valid_to", "is_current", "recorded_at", "region"],
+      "edges": {
+        "run_id": [],
+        "natural_key": ["stg_dimension_revision.natural_key"],
+        "revision": ["stg_dimension_revision.revision"],
+        "valid_from": ["stg_dimension_revision.valid_from"],
+        "valid_to": ["stg_dimension_revision.valid_from", "~stg_dimension_revision.natural_key"],
+        "is_current": ["stg_dimension_revision.valid_from", "~stg_dimension_revision.natural_key"],
+        "recorded_at": ["stg_dimension_revision.recorded_at"],
+        "region": ["stg_dimension_revision.attributes"]
+      },
+      "rows": ["dimension_conflict.#rows", "dimension_conflict.load_seq", "dimension_conflict.run_id",
+               "stg_dimension_revision.#rows", "stg_dimension_revision.dimension_name",
+               "stg_dimension_revision.load_seq", "stg_dimension_revision.natural_key",
+               "stg_dimension_revision.revision", "stg_dimension_revision.run_id",
+               "stg_dimension_revision.valid_from"]
+    },
+    "model:dimension_conflict": {
+      "depends_on": ["stg_dimension_revision"],
+      "columns": ["run_id", "load_seq", "dimension_name", "natural_key", "revision", "content_hash", "reason"],
+      "edges": {
+        "run_id": ["stg_dimension_revision.run_id"],
+        "load_seq": ["stg_dimension_revision.load_seq"],
+        "dimension_name": ["stg_dimension_revision.dimension_name"],
+        "natural_key": ["stg_dimension_revision.natural_key"],
+        "revision": ["stg_dimension_revision.revision"],
+        "content_hash": ["stg_dimension_revision.content_hash"],
+        "reason": []
+      },
+      "rows": ["stg_dimension_revision.#rows", "stg_dimension_revision.dimension_name",
+               "stg_dimension_revision.natural_key", "stg_dimension_revision.revision",
+               "stg_dimension_revision.run_id"]
+    },
+    "model:fct_booking": {
+      "depends_on": ["dim_customer_history", "dim_property_history", "stg_ledger"],
+      "columns": ["run_id", "booking_id", "booking_version", "event_id", "status", "amount_minor", "currency",
+                  "booked_at", "customer_id", "property_id", "customer_resolved", "customer_segment",
+                  "property_resolved", "property_region"],
+      "edges": {
+        "run_id": ["stg_ledger.run_id"],
+        "booking_id": ["stg_ledger.booking_id"],
+        "booking_version": ["stg_ledger.booking_version"],
+        "event_id": ["stg_ledger.event_id"],
+        "status": ["stg_ledger.status"],
+        "amount_minor": ["stg_ledger.amount_minor"],
+        "currency": ["stg_ledger.currency"],
+        "booked_at": ["stg_ledger.booked_at"],
+        "customer_id": ["stg_ledger.customer_id"],
+        "property_id": ["stg_ledger.property_id"],
+        "customer_resolved": ["dim_customer_history.natural_key", "~dim_customer_history.#rows",
+                              "~dim_customer_history.run_id", "~dim_customer_history.valid_from",
+                              "~dim_customer_history.valid_to", "~stg_ledger.booked_at",
+                              "~stg_ledger.customer_id"],
+        "customer_segment": ["dim_customer_history.natural_key", "dim_customer_history.segment",
+                             "~dim_customer_history.#rows", "~dim_customer_history.run_id",
+                             "~dim_customer_history.valid_from", "~dim_customer_history.valid_to",
+                             "~stg_ledger.booked_at", "~stg_ledger.customer_id"],
+        "property_resolved": ["dim_property_history.natural_key", "~dim_property_history.#rows",
+                              "~dim_property_history.run_id", "~dim_property_history.valid_from",
+                              "~dim_property_history.valid_to", "~stg_ledger.booked_at",
+                              "~stg_ledger.property_id"],
+        "property_region": ["dim_property_history.natural_key", "dim_property_history.region",
+                            "~dim_property_history.#rows", "~dim_property_history.run_id",
+                            "~dim_property_history.valid_from", "~dim_property_history.valid_to",
+                            "~stg_ledger.booked_at", "~stg_ledger.property_id"]
+      },
+      "rows": ["stg_ledger.#rows", "stg_ledger.booking_id", "stg_ledger.booking_version", "stg_ledger.run_id"]
+    },
+    "model:fct_booking_event": {
+      "depends_on": ["stg_ledger"],
+      "columns": ["run_id", "event_id", "booking_id", "booking_version", "event_type", "event_time", "booked_at",
+                  "customer_id", "property_id", "status", "amount_minor", "currency"],
+      "edges": {
+        "run_id": ["stg_ledger.run_id"],
+        "event_id": ["stg_ledger.event_id"],
+        "booking_id": ["stg_ledger.booking_id"],
+        "booking_version": ["stg_ledger.booking_version"],
+        "event_type": ["stg_ledger.event_type"],
+        "event_time": ["stg_ledger.event_time"],
+        "booked_at": ["stg_ledger.booked_at"],
+        "customer_id": ["stg_ledger.customer_id"],
+        "property_id": ["stg_ledger.property_id"],
+        "status": ["stg_ledger.status"],
+        "amount_minor": ["stg_ledger.amount_minor"],
+        "currency": ["stg_ledger.currency"]
+      },
+      "rows": ["stg_ledger.#rows", "stg_ledger.run_id"]
+    },
+    "model:fct_booking_fee": {
+      "depends_on": ["dim_property_history", "fct_booking", "fee_decision"],
+      "columns": ["run_id", "load_seq", "fee_entry_id", "booking_id", "property_id", "entry_type", "fee_minor",
+                  "currency", "effective_at", "reversed_entry_id", "property_resolved", "property_region",
+                  "booking_resolved"],
+      "edges": {
+        "run_id": ["fee_decision.run_id"],
+        "load_seq": ["fee_decision.load_seq"],
+        "fee_entry_id": ["fee_decision.fee_entry_id"],
+        "booking_id": ["fee_decision.booking_id"],
+        "property_id": ["fee_decision.property_id"],
+        "entry_type": ["fee_decision.entry_type"],
+        "fee_minor": ["fee_decision.fee_minor"],
+        "currency": ["fee_decision.currency"],
+        "effective_at": ["fee_decision.effective_at"],
+        "reversed_entry_id": ["fee_decision.reversed_entry_id"],
+        "property_resolved": ["dim_property_history.natural_key", "~dim_property_history.#rows",
+                              "~dim_property_history.run_id", "~dim_property_history.valid_from",
+                              "~dim_property_history.valid_to", "~fee_decision.effective_at",
+                              "~fee_decision.property_id"],
+        "property_region": ["dim_property_history.natural_key", "dim_property_history.region",
+                            "~dim_property_history.#rows", "~dim_property_history.run_id",
+                            "~dim_property_history.valid_from", "~dim_property_history.valid_to",
+                            "~fee_decision.effective_at", "~fee_decision.property_id"],
+        "booking_resolved": ["fct_booking.booking_id", "~fct_booking.#rows", "~fct_booking.run_id",
+                             "~fee_decision.booking_id"]
+      },
+      "rows": ["fee_decision.#rows", "fee_decision.decision", "fee_decision.run_id"]
+    },
+    "model:fee_decision": {
+      "depends_on": ["stg_fee_entry"],
+      "columns": ["run_id", "load_seq", "fee_entry_id", "booking_id", "property_id", "entry_type", "fee_minor",
+                  "currency", "effective_at", "reversed_entry_id", "content_hash", "decision", "reason"],
+      "edges": {
+        "run_id": ["stg_fee_entry.run_id"],
+        "load_seq": ["stg_fee_entry.load_seq"],
+        "fee_entry_id": ["stg_fee_entry.fee_entry_id"],
+        "booking_id": ["stg_fee_entry.booking_id"],
+        "property_id": ["stg_fee_entry.property_id"],
+        "entry_type": ["stg_fee_entry.entry_type"],
+        "fee_minor": ["stg_fee_entry.fee_minor"],
+        "currency": ["stg_fee_entry.currency"],
+        "effective_at": ["stg_fee_entry.effective_at"],
+        "reversed_entry_id": ["stg_fee_entry.reversed_entry_id"],
+        "content_hash": ["stg_fee_entry.content_hash"],
+        "decision": ["stg_fee_entry.booking_id", "stg_fee_entry.currency", "stg_fee_entry.entry_type",
+                     "stg_fee_entry.fee_minor", "stg_fee_entry.load_seq", "stg_fee_entry.property_id",
+                     "~stg_fee_entry.#rows", "~stg_fee_entry.fee_entry_id", "~stg_fee_entry.reversed_entry_id",
+                     "~stg_fee_entry.run_id"],
+        "reason": ["stg_fee_entry.booking_id", "stg_fee_entry.currency", "stg_fee_entry.entry_type",
+                   "stg_fee_entry.fee_minor", "stg_fee_entry.load_seq", "stg_fee_entry.property_id",
+                   "~stg_fee_entry.#rows", "~stg_fee_entry.fee_entry_id", "~stg_fee_entry.reversed_entry_id",
+                   "~stg_fee_entry.run_id"]
+      },
+      "rows": ["stg_fee_entry.#rows", "stg_fee_entry.run_id"]
+    },
+    "model:fee_rejection": {
+      "depends_on": ["fee_decision"],
+      "columns": ["run_id", "load_seq", "fee_entry_id", "content_hash", "reason"],
+      "edges": {
+        "run_id": ["fee_decision.run_id"],
+        "load_seq": ["fee_decision.load_seq"],
+        "fee_entry_id": ["fee_decision.fee_entry_id"],
+        "content_hash": ["fee_decision.content_hash"],
+        "reason": ["fee_decision.reason"]
+      },
+      "rows": ["fee_decision.#rows", "fee_decision.decision", "fee_decision.run_id"]
+    },
+    "model:mart_booking_daily": {
+      "depends_on": ["fct_booking"],
+      "columns": ["run_id", "date", "region", "currency", "bookings", "cancelled_bookings",
+                  "active_booking_value_minor"],
+      "edges": {
+        "run_id": ["fct_booking.run_id"],
+        "date": ["fct_booking.booked_at"],
+        "region": ["fct_booking.property_region"],
+        "currency": ["fct_booking.currency"],
+        "bookings": [],
+        "cancelled_bookings": ["~fct_booking.status"],
+        "active_booking_value_minor": ["fct_booking.amount_minor", "~fct_booking.status"]
+      },
+      "rows": ["fct_booking.#rows", "fct_booking.booked_at", "fct_booking.currency", "fct_booking.property_region",
+               "fct_booking.run_id", "fct_booking.status"]
+    },
+    "model:mart_fee_daily": {
+      "depends_on": ["fct_booking_fee"],
+      "columns": ["run_id", "date", "region", "currency", "net_fee_minor"],
+      "edges": {
+        "run_id": ["fct_booking_fee.run_id"],
+        "date": ["fct_booking_fee.effective_at"],
+        "region": ["fct_booking_fee.property_region"],
+        "currency": ["fct_booking_fee.currency"],
+        "net_fee_minor": ["fct_booking_fee.fee_minor"]
+      },
+      "rows": ["fct_booking_fee.#rows", "fct_booking_fee.currency", "fct_booking_fee.effective_at",
+               "fct_booking_fee.property_region", "fct_booking_fee.run_id"]
+    },
+    "model:published_fct_booking": {
+      "depends_on": ["fct_booking", "ops.publication"],
+      "columns": ["run_id", "booking_id", "booking_version", "event_id", "status", "amount_minor", "currency",
+                  "booked_at", "customer_id", "property_id", "customer_resolved", "customer_segment",
+                  "property_resolved", "property_region"],
+      "edges": {
+        "run_id": ["fct_booking.run_id"],
+        "booking_id": ["fct_booking.booking_id"],
+        "booking_version": ["fct_booking.booking_version"],
+        "event_id": ["fct_booking.event_id"],
+        "status": ["fct_booking.status"],
+        "amount_minor": ["fct_booking.amount_minor"],
+        "currency": ["fct_booking.currency"],
+        "booked_at": ["fct_booking.booked_at"],
+        "customer_id": ["fct_booking.customer_id"],
+        "property_id": ["fct_booking.property_id"],
+        "customer_resolved": ["fct_booking.customer_resolved"],
+        "customer_segment": ["fct_booking.customer_segment"],
+        "property_resolved": ["fct_booking.property_resolved"],
+        "property_region": ["fct_booking.property_region"]
+      },
+      "rows": ["fct_booking.#rows", "fct_booking.run_id", "ops.publication.run_id"]
+    },
+    "model:published_mart_booking_daily": {
+      "depends_on": ["mart_booking_daily", "ops.publication"],
+      "columns": ["run_id", "date", "region", "currency", "bookings", "cancelled_bookings",
+                  "active_booking_value_minor"],
+      "edges": {
+        "run_id": ["mart_booking_daily.run_id"],
+        "date": ["mart_booking_daily.date"],
+        "region": ["mart_booking_daily.region"],
+        "currency": ["mart_booking_daily.currency"],
+        "bookings": ["mart_booking_daily.bookings"],
+        "cancelled_bookings": ["mart_booking_daily.cancelled_bookings"],
+        "active_booking_value_minor": ["mart_booking_daily.active_booking_value_minor"]
+      },
+      "rows": ["mart_booking_daily.#rows", "mart_booking_daily.run_id", "ops.publication.run_id"]
+    },
+    "model:published_mart_fee_daily": {
+      "depends_on": ["mart_fee_daily", "ops.publication"],
+      "columns": ["run_id", "date", "region", "currency", "net_fee_minor"],
+      "edges": {
+        "run_id": ["mart_fee_daily.run_id"],
+        "date": ["mart_fee_daily.date"],
+        "region": ["mart_fee_daily.region"],
+        "currency": ["mart_fee_daily.currency"],
+        "net_fee_minor": ["mart_fee_daily.net_fee_minor"]
+      },
+      "rows": ["mart_fee_daily.#rows", "mart_fee_daily.run_id", "ops.publication.run_id"]
+    },
+    "model:stg_dimension_revision": {
+      "depends_on": ["ops.manifest_dimension", "source.dimension_revision"],
+      "columns": ["run_id", "load_seq", "dimension_name", "natural_key", "revision", "valid_from", "recorded_at",
+                  "attributes", "content_hash"],
+      "edges": {
+        "run_id": [],
+        "load_seq": ["source.dimension_revision.load_seq"],
+        "dimension_name": ["source.dimension_revision.dimension_name"],
+        "natural_key": ["source.dimension_revision.natural_key"],
+        "revision": ["source.dimension_revision.revision"],
+        "valid_from": ["source.dimension_revision.valid_from"],
+        "recorded_at": ["source.dimension_revision.recorded_at"],
+        "attributes": ["source.dimension_revision.attributes"],
+        "content_hash": ["source.dimension_revision.content_hash"]
+      },
+      "rows": ["ops.manifest_dimension.content_hash", "ops.manifest_dimension.load_seq",
+               "ops.manifest_dimension.run_id", "source.dimension_revision.content_hash",
+               "source.dimension_revision.load_seq"]
+    },
+    "model:stg_fee_entry": {
+      "depends_on": ["ops.manifest_fee", "source.fee_entry"],
+      "columns": ["run_id", "load_seq", "fee_entry_id", "booking_id", "property_id", "entry_type", "fee_minor",
+                  "currency", "effective_at", "reversed_entry_id", "content_hash"],
+      "edges": {
+        "run_id": [],
+        "load_seq": ["source.fee_entry.load_seq"],
+        "fee_entry_id": ["source.fee_entry.fee_entry_id"],
+        "booking_id": ["source.fee_entry.booking_id"],
+        "property_id": ["source.fee_entry.property_id"],
+        "entry_type": ["source.fee_entry.entry_type"],
+        "fee_minor": ["source.fee_entry.fee_minor"],
+        "currency": ["source.fee_entry.currency"],
+        "effective_at": ["source.fee_entry.effective_at"],
+        "reversed_entry_id": ["source.fee_entry.reversed_entry_id"],
+        "content_hash": ["source.fee_entry.content_hash"]
+      },
+      "rows": ["ops.manifest_fee.content_hash", "ops.manifest_fee.load_seq", "ops.manifest_fee.run_id",
+               "source.fee_entry.content_hash", "source.fee_entry.load_seq"]
+    },
+    "model:stg_ledger": {
+      "depends_on": ["ingest.ledger", "ops.manifest_ledger"],
+      "columns": ["run_id", "event_id", "booking_id", "booking_version", "event_type", "event_time", "booked_at",
+                  "customer_id", "property_id", "status", "amount_minor", "currency"],
+      "edges": {
+        "run_id": [],
+        "event_id": ["ingest.ledger.event_id"],
+        "booking_id": ["ingest.ledger.booking_id"],
+        "booking_version": ["ingest.ledger.booking_version"],
+        "event_type": ["ingest.ledger.event_type"],
+        "event_time": ["ingest.ledger.event_time"],
+        "booked_at": ["ingest.ledger.booked_at"],
+        "customer_id": ["ingest.ledger.customer_id"],
+        "property_id": ["ingest.ledger.property_id"],
+        "status": ["ingest.ledger.status"],
+        "amount_minor": ["ingest.ledger.amount_minor"],
+        "currency": ["ingest.ledger.currency"]
+      },
+      "rows": ["ingest.ledger.envelope_hash", "ingest.ledger.event_id", "ops.manifest_ledger.envelope_hash",
+               "ops.manifest_ledger.event_id", "ops.manifest_ledger.run_id"]
+    },
+    "model:unresolved_keys": {
+      "depends_on": ["fct_booking", "fct_booking_fee", "fee_decision"],
+      "columns": ["run_id", "kind", "key", "as_of", "referenced_by"],
+      "edges": {
+        "run_id": ["fct_booking.run_id", "fct_booking_fee.run_id", "fee_decision.run_id"],
+        "kind": [],
+        "key": ["fct_booking.customer_id", "fct_booking.property_id", "fct_booking_fee.booking_id",
+                "fct_booking_fee.property_id", "fee_decision.reversed_entry_id"],
+        "as_of": ["fct_booking.booked_at", "fct_booking_fee.effective_at"],
+        "referenced_by": ["fct_booking.booking_id", "fct_booking_fee.fee_entry_id", "fee_decision.fee_entry_id"]
+      },
+      "rows": ["fct_booking.#rows", "fct_booking.customer_resolved", "fct_booking.property_resolved",
+               "fct_booking.run_id", "fct_booking_fee.#rows", "fct_booking_fee.booking_resolved",
+               "fct_booking_fee.property_resolved", "fct_booking_fee.run_id", "fee_decision.#rows",
+               "fee_decision.decision", "fee_decision.run_id"]
+    },
+    "test:accepted_values_dimension_conflict_reason__dimension_conflict": {
+      "depends_on": ["dimension_conflict"],
+      "attached": "dimension_conflict.reason"
+    },
+    "test:accepted_values_fct_booking_status__confirmed__cancelled__deleted": {
+      "depends_on": ["fct_booking"],
+      "attached": "fct_booking.status"
+    },
+    "test:accepted_values_fee_decision_decision__accepted__staged__rejected": {
+      "depends_on": ["fee_decision"],
+      "attached": "fee_decision.decision"
+    },
+    "test:accepted_values_fee_rejection_reason__over_reversal__reversal_mismatch__fee_entry_conflict": {
+      "depends_on": ["fee_rejection"],
+      "attached": "fee_rejection.reason"
+    },
+    "test:accepted_values_unresolved_keys_kind__customer__property__fee_booking__reversal_parent": {
+      "depends_on": ["unresolved_keys"],
+      "attached": "unresolved_keys.kind"
+    },
+    "test:dim_history_intervals": {
+      "depends_on": ["dim_customer_history", "dim_property_history"],
+      "columns": ["model", "natural_key", "problem"],
+      "edges": {
+        "model": [],
+        "natural_key": ["dim_customer_history.natural_key", "dim_property_history.natural_key"],
+        "problem": []
+      },
+      "rows": ["dim_customer_history.#rows", "dim_customer_history.is_current", "dim_customer_history.natural_key",
+               "dim_customer_history.run_id", "dim_customer_history.valid_from", "dim_customer_history.valid_to",
+               "dim_property_history.#rows", "dim_property_history.is_current", "dim_property_history.natural_key",
+               "dim_property_history.run_id", "dim_property_history.valid_from", "dim_property_history.valid_to"]
+    },
+    "test:fee_rules": {
+      "depends_on": ["fct_booking_fee", "fee_decision", "stg_fee_entry"],
+      "columns": ["problem", "fee_entry_id"],
+      "edges": {"problem": [], "fee_entry_id": ["fct_booking_fee.fee_entry_id"]},
+      "rows": ["fct_booking_fee.#rows", "fct_booking_fee.fee_entry_id", "fct_booking_fee.fee_minor",
+               "fct_booking_fee.reversed_entry_id", "fct_booking_fee.run_id", "fee_decision.#rows",
+               "fee_decision.decision", "fee_decision.run_id", "stg_fee_entry.#rows", "stg_fee_entry.run_id"]
+    },
+    "test:manifest_counts": {
+      "depends_on": ["ops.run", "stg_dimension_revision", "stg_fee_entry", "stg_ledger"],
+      "columns": ["problem"],
+      "edges": {"problem": []},
+      "rows": ["ops.run.dimension_rows", "ops.run.fee_rows", "ops.run.ledger_rows", "ops.run.run_id",
+               "stg_dimension_revision.#rows", "stg_dimension_revision.run_id", "stg_fee_entry.#rows",
+               "stg_fee_entry.run_id", "stg_ledger.#rows", "stg_ledger.run_id"]
+    },
+    "test:marts_reconcile": {
+      "depends_on": ["fct_booking", "fct_booking_fee", "mart_booking_daily", "mart_fee_daily"],
+      "columns": ["problem"],
+      "edges": {"problem": []},
+      "rows": ["fct_booking.#rows", "fct_booking.amount_minor", "fct_booking.run_id", "fct_booking.status",
+               "fct_booking_fee.#rows", "fct_booking_fee.fee_minor", "fct_booking_fee.run_id",
+               "mart_booking_daily.#rows", "mart_booking_daily.active_booking_value_minor",
+               "mart_booking_daily.bookings", "mart_booking_daily.run_id", "mart_fee_daily.#rows",
+               "mart_fee_daily.net_fee_minor", "mart_fee_daily.run_id"]
+    },
+    "test:not_null_fct_booking_customer_segment": {
+      "depends_on": ["fct_booking"],
+      "attached": "fct_booking.customer_segment"
+    },
+    "test:not_null_fct_booking_fee_property_region": {
+      "depends_on": ["fct_booking_fee"],
+      "attached": "fct_booking_fee.property_region"
+    },
+    "test:not_null_fct_booking_property_region": {
+      "depends_on": ["fct_booking"],
+      "attached": "fct_booking.property_region"
+    },
+    "test:unique_grain_per_run": {
+      "depends_on": ["dim_customer_history", "dim_property_history", "dimension_conflict", "fct_booking",
+                     "fct_booking_event", "fct_booking_fee", "fee_decision", "mart_booking_daily", "mart_fee_daily"],
+      "columns": ["model", "copies"],
+      "edges": {"model": [], "copies": []},
+      "rows": ["dim_customer_history.#rows", "dim_customer_history.natural_key", "dim_customer_history.run_id",
+               "dim_customer_history.valid_from", "dim_property_history.#rows", "dim_property_history.natural_key",
+               "dim_property_history.run_id", "dim_property_history.valid_from", "dimension_conflict.#rows",
+               "dimension_conflict.load_seq", "dimension_conflict.run_id", "fct_booking.#rows",
+               "fct_booking.booking_id", "fct_booking.run_id", "fct_booking_event.#rows",
+               "fct_booking_event.event_id", "fct_booking_event.run_id", "fct_booking_fee.#rows",
+               "fct_booking_fee.fee_entry_id", "fct_booking_fee.run_id", "fee_decision.#rows",
+               "fee_decision.load_seq", "fee_decision.run_id", "mart_booking_daily.#rows",
+               "mart_booking_daily.currency", "mart_booking_daily.date", "mart_booking_daily.region",
+               "mart_booking_daily.run_id", "mart_fee_daily.#rows", "mart_fee_daily.currency",
+               "mart_fee_daily.date", "mart_fee_daily.region", "mart_fee_daily.run_id"]
+    },
+    "query:active_booking_value.sql": {
+      "depends_on": ["published_mart_booking_daily"],
+      "columns": ["active_booking_value_minor"],
+      "edges": {"active_booking_value_minor": ["published_mart_booking_daily.active_booking_value_minor"]},
+      "rows": ["published_mart_booking_daily.#rows", "published_mart_booking_daily.currency",
+               "published_mart_booking_daily.date", "published_mart_booking_daily.region",
+               "published_mart_booking_daily.run_id"]
+    },
+    "query:bookings.sql": {
+      "depends_on": ["published_mart_booking_daily"],
+      "columns": ["bookings"],
+      "edges": {"bookings": ["published_mart_booking_daily.bookings"]},
+      "rows": ["published_mart_booking_daily.#rows", "published_mart_booking_daily.currency",
+               "published_mart_booking_daily.date", "published_mart_booking_daily.region",
+               "published_mart_booking_daily.run_id"]
+    },
+    "query:cancellation_rate.sql": {
+      "depends_on": ["published_mart_booking_daily"],
+      "columns": ["numerator", "denominator", "rate"],
+      "edges": {
+        "numerator": ["published_mart_booking_daily.cancelled_bookings"],
+        "denominator": ["published_mart_booking_daily.bookings"],
+        "rate": ["published_mart_booking_daily.bookings", "published_mart_booking_daily.cancelled_bookings"]
+      },
+      "rows": ["published_mart_booking_daily.#rows", "published_mart_booking_daily.currency",
+               "published_mart_booking_daily.date", "published_mart_booking_daily.region",
+               "published_mart_booking_daily.run_id"]
+    },
+    "query:daily_trend_booking.sql": {
+      "depends_on": ["published_mart_booking_daily"],
+      "columns": ["date", "bookings", "cancelled_bookings", "active_booking_value_minor"],
+      "edges": {
+        "date": ["published_mart_booking_daily.date"],
+        "bookings": ["published_mart_booking_daily.bookings"],
+        "cancelled_bookings": ["published_mart_booking_daily.cancelled_bookings"],
+        "active_booking_value_minor": ["published_mart_booking_daily.active_booking_value_minor"]
+      },
+      "rows": ["published_mart_booking_daily.#rows", "published_mart_booking_daily.currency",
+               "published_mart_booking_daily.date", "published_mart_booking_daily.region",
+               "published_mart_booking_daily.run_id"]
+    },
+    "query:daily_trend_fee.sql": {
+      "depends_on": ["published_mart_fee_daily"],
+      "columns": ["date", "net_fee_minor"],
+      "edges": {
+        "date": ["published_mart_fee_daily.date"],
+        "net_fee_minor": ["published_mart_fee_daily.net_fee_minor"]
+      },
+      "rows": ["published_mart_fee_daily.#rows", "published_mart_fee_daily.currency",
+               "published_mart_fee_daily.date", "published_mart_fee_daily.region",
+               "published_mart_fee_daily.run_id"]
+    },
+    "query:detail.sql": {
+      "depends_on": ["published_fct_booking"],
+      "columns": ["matching", "booking_id", "booking_version", "status", "amount_minor", "currency", "booked_at",
+                  "customer_segment", "property_region"],
+      "edges": {
+        "matching": [],
+        "booking_id": ["published_fct_booking.booking_id"],
+        "booking_version": ["published_fct_booking.booking_version"],
+        "status": ["published_fct_booking.status"],
+        "amount_minor": ["published_fct_booking.amount_minor"],
+        "currency": ["published_fct_booking.currency"],
+        "booked_at": ["published_fct_booking.booked_at"],
+        "customer_segment": ["published_fct_booking.customer_segment"],
+        "property_region": ["published_fct_booking.property_region"]
+      },
+      "rows": ["published_fct_booking.#rows", "published_fct_booking.booked_at",
+               "published_fct_booking.booking_id", "published_fct_booking.currency",
+               "published_fct_booking.property_region", "published_fct_booking.run_id",
+               "published_fct_booking.status"]
+    },
+    "query:net_fee_revenue.sql": {
+      "depends_on": ["published_mart_fee_daily"],
+      "columns": ["net_fee_revenue_minor"],
+      "edges": {"net_fee_revenue_minor": ["published_mart_fee_daily.net_fee_minor"]},
+      "rows": ["published_mart_fee_daily.#rows", "published_mart_fee_daily.currency",
+               "published_mart_fee_daily.date", "published_mart_fee_daily.region",
+               "published_mart_fee_daily.run_id"]
+    }
+  }
+}
