@@ -1,0 +1,545 @@
+"""Column lineage over compiled SQL (R6-R9, KTD12): our own scope walk over sqlglot's qualified AST.
+
+`analyze_sql` turns one compiled query into a NodeLineage: its output column names and, per output column, the
+columns of the node's immediate relations it is computed from (direct or indirect), plus the references that decide
+which rows it outputs. A reference is "relation.column" (a model by name, a source as "source_name.table"), and
+"relation.#rows" is the pseudo column "the row set of that relation". The rules are the ones in
+`tests/expected/README.md` and `docs/supported-sql.md`; `sqlglot.lineage` is not used because it follows projections
+only.
+
+A node that cannot be resolved gets a stable reason code and never an error message from the parser or the
+optimizer (R9, R15). Even then it keeps the output column names of its outermost projection when they can be told
+(KTD12), so a star over it can still be expanded downstream.
+"""
+
+import sqlglot
+from sqlglot import exp
+from sqlglot.errors import OptimizeError
+from sqlglot.optimizer.qualify import qualify
+from sqlglot.optimizer.scope import build_scope, traverse_scope
+
+DIRECT, INDIRECT = "direct", "indirect"
+RANK = {DIRECT: 2, INDIRECT: 1}
+ROWS = "#rows"
+
+PARSE_ERROR = "parse_error"
+NOT_A_QUERY = "not_a_query"
+UNKNOWN_RELATION = "unknown_relation"
+UNEXPANDABLE_STAR = "unexpandable_star"
+AMBIGUOUS_COLUMN = "ambiguous_column"
+UNKNOWN_COLUMN = "unknown_column"
+UNSUPPORTED_CONSTRUCT = "unsupported_construct"
+CODES = (PARSE_ERROR, NOT_A_QUERY, UNKNOWN_RELATION, UNEXPANDABLE_STAR, AMBIGUOUS_COLUMN, UNKNOWN_COLUMN,
+         UNSUPPORTED_CONSTRUCT)
+
+
+class Unresolved(Exception):
+    """One node cannot be resolved; carries the stable code only."""
+
+    def __init__(self, code):
+        self.code = code
+        super().__init__(code)
+
+
+class NodeLineage:
+    """The result for one node. `columns` is None when even the names are unknown."""
+
+    def __init__(self, columns, edges, rows, relations, unresolved=None):
+        self.columns = columns
+        self.edges = edges            # {column: {reference: kind}}
+        self.rows = rows              # {reference}
+        self.relations = relations    # relation names (models, sources) the parse tree reads, or None
+        self.unresolved = unresolved  # a code, or None
+
+    def compact(self):
+        """The shape of tests/expected/lineage.json: sorted lists, `~` marking an indirect reference."""
+        edges = {c: sorted(("~" if kind == INDIRECT else "") + ref for ref, kind in refs.items())
+                 for c, refs in self.edges.items()}
+        return {"columns": list(self.columns), "edges": edges, "rows": sorted(self.rows)}
+
+
+def merge(target, ref, kind):
+    """Add a reference with its kind; the best kind wins (direct over indirect)."""
+    if RANK[kind] > RANK.get(target.get(ref), 0):
+        target[ref] = kind
+
+
+def indirect(refs):
+    return {ref: INDIRECT for ref in refs}
+
+
+class Result:
+    """What a scope (a select, a CTE, a derived table, a set operation) computes."""
+
+    def __init__(self, columns, edges, rows):
+        self.columns, self.edges, self.rows = columns, edges, rows
+
+    def key(self):
+        return (tuple(self.columns), tuple(sorted((c, tuple(sorted(e.items()))) for c, e in self.edges.items())),
+                tuple(sorted(self.rows)))
+
+
+class Source:
+    """An alias in a FROM clause: a leaf relation (a model or a source) or a derived scope."""
+
+    def __init__(self, leaf=None, is_model=False, result=None):
+        self.leaf, self.is_model, self.result = leaf, is_model, result
+
+
+class Walker:
+    def __init__(self, resolve_leaf):
+        self.resolve_leaf = resolve_leaf    # (schema, name) -> (relation name, is_model); raises Unresolved
+        self.cache = {}
+        self.pending = {}                   # id(anchor expression) -> provisional Result (recursive CTEs)
+        self.iterating = 0
+        self.relations = set()
+
+    # -- scopes ---------------------------------------------------------------------------------------------
+
+    def walk(self, scope):
+        key = id(scope)
+        if key in self.cache:
+            return self.cache[key]
+        expression = scope.expression
+        if isinstance(expression, (exp.Intersect, exp.Except)):
+            raise Unresolved(UNSUPPORTED_CONSTRUCT)
+        result = self.walk_set_operation(scope) if isinstance(expression, exp.SetOperation) else self.walk_select(scope)
+        if not self.iterating:
+            self.cache[key] = result
+        return result
+
+    def walk_set_operation(self, scope):
+        left, right = scope.set_operation_scopes
+        names = scope.outer_columns or None
+        anchor = id(left.expression)
+        base = self.walk(left)
+        # sqlglot binds a recursive reference to a scope over the base branch; it is replaced by the result so far
+        recursive = any(id(getattr(s, "expression", None)) == anchor for s in right.sources.values())
+        if not recursive:
+            return self.union(scope, base, self.walk(right), names)
+        self.iterating += 1
+        try:
+            columns = list(names or base.columns)
+            self.pending[anchor] = Result(columns, {c: {} for c in columns}, set())
+            while True:
+                previous = self.pending[anchor]
+                combined = self.union(scope, base, self.walk(right), names)
+                self.pending[anchor] = combined
+                if combined.key() == previous.key():
+                    return combined
+        finally:
+            self.iterating -= 1
+            self.pending.pop(anchor, None)
+
+    def union(self, scope, left, right, names):
+        columns = list(names or left.columns)
+        if len(left.columns) != len(right.columns) or len(columns) != len(left.columns):
+            raise Unresolved(UNSUPPORTED_CONSTRUCT)
+        edges = {}
+        for index, name in enumerate(columns):
+            edges[name] = {}
+            for branch in (left, right):
+                for ref, kind in branch.edges[branch.columns[index]].items():
+                    merge(edges[name], ref, kind)
+        rows = set(left.rows) | set(right.rows)
+        if scope.expression.args.get("distinct"):
+            for refs in edges.values():
+                rows |= set(refs)
+        return Result(columns, edges, rows)
+
+    # -- one select -----------------------------------------------------------------------------------------
+
+    def walk_select(self, scope):
+        select = scope.expression
+        if not isinstance(select, exp.Select):
+            raise Unresolved(UNSUPPORTED_CONSTRUCT)
+        context = SelectContext(self, scope)
+        context.check_constructs()
+        rows = context.row_dependencies()
+        columns, edges = [], {}
+        for index, projection in enumerate(select.expressions):
+            name = projection.alias_or_name or f"_col_{index}"
+            refs, touched = context.collect(projection, DIRECT, projection=True)
+            for alias in sorted(touched & set(context.left_joins)):
+                for ref, kind in context.left_side_extras(alias).items():
+                    merge(refs, ref, kind)
+            columns.append(name)
+            edges[name] = refs
+        return Result(columns, edges, rows)
+
+    def source_for(self, scope, alias):
+        """The Source an alias denotes in this scope or the nearest enclosing one (a correlated reference)."""
+        current = scope
+        while current is not None:
+            found = current.sources.get(alias)
+            if found is not None:
+                return self.build_source(current, alias, found)
+            current = current.parent
+        raise Unresolved(UNKNOWN_COLUMN)
+
+    def build_source(self, scope, alias, found):
+        if isinstance(found, exp.Table):
+            relation, is_model = self.resolve_leaf(found.db, found.name)
+            self.relations.add(relation)
+            return Source(leaf=relation, is_model=is_model)
+        anchor = id(found.expression)
+        if anchor in self.pending:
+            return Source(result=self.pending[anchor])
+        return Source(result=self.walk(found))
+
+
+class SelectContext:
+    """The state of one select while its references are collected."""
+
+    def __init__(self, walker, scope):
+        self.walker, self.scope = walker, scope
+        self.select = scope.expression
+        self.sources = {}
+        self.subqueries = {id(s.expression): s for s in scope.subquery_scopes}
+        self.touched = set()
+        self.left_joins = {}
+        self.inner_joins = []
+        for join in self.select.args.get("joins") or []:
+            alias = join.this.alias_or_name
+            side = (join.args.get("side") or "").upper()
+            if side == "LEFT":
+                self.left_joins[alias] = join
+            elif side in ("", "FULL"):
+                self.inner_joins.append(join)
+            else:
+                raise Unresolved(UNSUPPORTED_CONSTRUCT)
+        self.aliases = self.from_aliases()
+
+    def from_aliases(self):
+        select = self.select
+        source = select.args.get("from_")
+        found = [source.this.alias_or_name] if source else []
+        found += [join.this.alias_or_name for join in select.args.get("joins") or []]
+        return found
+
+    def check_constructs(self):
+        select = self.select
+        parts = [select.args["from_"].this] if select.args.get("from_") else []
+        parts += [join.this for join in select.args.get("joins") or []]
+        if not all(isinstance(part, (exp.Table, exp.Subquery)) for part in parts):
+            raise Unresolved(UNSUPPORTED_CONSTRUCT)
+        for join in select.args.get("joins") or []:
+            if join.args.get("using") is not None:
+                raise Unresolved(UNSUPPORTED_CONSTRUCT)
+
+    def source(self, alias):
+        if alias not in self.sources:
+            self.sources[alias] = self.walker.source_for(self.scope, alias)
+        return self.sources[alias]
+
+    # -- row-level dependencies -----------------------------------------------------------------------------
+
+    def inherited(self, alias):
+        """The row-level dependencies reading this alias brings in: the pseudo column of a model, or the rows of a scope."""
+        source = self.source(alias)
+        if source.leaf is not None:
+            return {f"{source.leaf}.{ROWS}"} if source.is_model else set()
+        return set(source.result.rows)
+
+    def row_dependencies(self):
+        select = self.select
+        rows = set()
+        for alias in self.aliases:
+            if alias not in self.left_joins:
+                rows |= self.inherited(alias)
+        for join in self.inner_joins:
+            if join.args.get("on") is not None:
+                rows |= set(self.collect(join.args["on"], INDIRECT)[0])
+        for clause in ("where", "having"):
+            node = select.args.get(clause)
+            if node is not None:
+                rows |= set(self.collect(node.this, INDIRECT)[0])
+        group = select.args.get("group")
+        if group is not None:
+            for item in group.expressions:
+                rows |= set(self.collect(self.positional(item), INDIRECT)[0])
+        distinct = select.args.get("distinct")
+        if distinct is not None:
+            on = distinct.args.get("on")
+            targets = on.expressions if on is not None else select.expressions
+            for item in targets:
+                rows |= set(self.collect(self.positional(item), INDIRECT)[0])
+        order = select.args.get("order")
+        if order is not None and (distinct is not None and distinct.args.get("on") is not None
+                                  or select.args.get("limit") is not None or select.args.get("offset") is not None):
+            for item in order.expressions:
+                rows |= set(self.collect(self.positional(item.this), INDIRECT)[0])
+        return rows
+
+    def positional(self, item):
+        """A GROUP BY or ORDER BY ordinal stands for that projection; an output alias for its expression."""
+        if isinstance(item, exp.Literal) and not item.is_string:
+            return self.select.expressions[int(item.this) - 1]
+        if isinstance(item, exp.Column) and not item.table:
+            for projection in self.select.expressions:
+                if projection.alias_or_name == item.name:
+                    return projection
+        return item
+
+    def left_side_extras(self, alias):
+        """For a column that reads the right side of a left join: the join condition and that side's own row dependencies."""
+        join = self.left_joins[alias]
+        refs = {ref: INDIRECT for ref in self.inherited(alias)}
+        if join.args.get("on") is not None:
+            for ref, kind in self.collect(join.args["on"], INDIRECT)[0].items():
+                merge(refs, ref, kind)
+        return refs
+
+    # -- references -----------------------------------------------------------------------------------------
+
+    def collect(self, node, mode, projection=False):
+        """({reference: kind}, aliases touched) for every column below `node`; `mode` is the kind of a plain reference."""
+        refs, touched = {}, set()
+        self.visit(node, mode, refs, touched, projection)
+        return refs, touched
+
+    def visit(self, node, mode, refs, touched, projection):
+        if isinstance(node, exp.Column):
+            self.column(node, mode, refs, touched)
+        elif isinstance(node, exp.Filter):
+            self.visit(node.this, mode, refs, touched, projection)
+            self.visit(node.args["expression"].this, INDIRECT, refs, touched, projection)
+        elif isinstance(node, exp.Window):
+            self.visit(node.this, mode, refs, touched, projection)
+            for item in node.args.get("partition_by") or []:
+                self.visit(item, INDIRECT, refs, touched, projection)
+            order = node.args.get("order")
+            if order is not None:
+                for item in order.expressions:
+                    self.visit(item, INDIRECT, refs, touched, projection)
+        elif isinstance(node, exp.Query):
+            self.subquery(node, refs, projection)
+        else:
+            for child in node.iter_expressions():
+                self.visit(child, mode, refs, touched, projection)
+
+    def subquery(self, node, refs, projection):
+        """A subquery (in WHERE, HAVING or a join condition): everything it reads, and its rows, become indirect."""
+        if projection:
+            raise Unresolved(UNSUPPORTED_CONSTRUCT)
+        inner = node if id(node) in self.subqueries else node.this
+        if id(inner) not in self.subqueries:
+            raise Unresolved(UNSUPPORTED_CONSTRUCT)
+        result = self.walker.walk(self.subqueries[id(inner)])
+        for edge in result.edges.values():
+            for ref in edge:
+                merge(refs, ref, INDIRECT)
+        for ref in result.rows:
+            merge(refs, ref, INDIRECT)
+
+    def column(self, node, mode, refs, touched):
+        alias, name = node.table, node.name
+        if not alias:
+            raise Unresolved(AMBIGUOUS_COLUMN)
+        source = self.source(alias)
+        if alias in self.aliases:
+            touched.add(alias)
+        if source.leaf is not None:
+            merge(refs, f"{source.leaf}.{name}", mode)
+            return
+        if name not in source.result.edges:
+            raise Unresolved(UNKNOWN_COLUMN)
+        for ref, kind in source.result.edges[name].items():
+            merge(refs, ref, kind if mode == DIRECT else INDIRECT)
+
+
+# -- parsing, qualifying and the failure codes ------------------------------------------------------------------
+
+
+def parse_one(sql):
+    """The one query a compiled SQL text holds; Unresolved(code) otherwise (R9)."""
+    try:
+        statements = sqlglot.parse(sql, dialect="postgres")
+    except RecursionError:
+        raise Unresolved(PARSE_ERROR) from None
+    except Exception:  # noqa: BLE001 - the parser's own message is never kept (R15)
+        raise Unresolved(PARSE_ERROR) from None
+    statements = [s for s in statements if s is not None]
+    if len(statements) != 1:
+        raise Unresolved(NOT_A_QUERY)
+    statement = statements[0]
+    if not isinstance(statement, exp.Query):
+        raise Unresolved(NOT_A_QUERY)
+    if any(isinstance(n, (exp.Intersect, exp.Except)) for n in statement.walk()):
+        raise Unresolved(UNSUPPORTED_CONSTRUCT)
+    return statement
+
+
+def table_nodes(tree):
+    """Every Table that names a relation (not a CTE reference, which has no schema)."""
+    ctes = {cte.alias for cte in tree.find_all(exp.CTE)}
+    return [t for t in tree.find_all(exp.Table) if not (t.name in ctes and not t.db)]
+
+
+def read_relations(tree, resolve_leaf):
+    """The relation names the tree reads; Unresolved(unknown_relation) for any that does not resolve."""
+    found = set()
+    for table in table_nodes(tree):
+        relation, _ = resolve_leaf(table.db, table.name)
+        found.add(relation)
+    return found
+
+
+def build_schema(names_by_relation):
+    schema = {}
+    for (db, name), columns in names_by_relation.items():
+        schema.setdefault(db, {})[name] = {column: "TEXT" for column in columns}
+    return schema
+
+
+def qualified(tree, schema):
+    """The tree with every column qualified and every star expanded, or Unresolved(code)."""
+    for table in tree.find_all(exp.Table):
+        table.set("catalog", None)
+    original = tree.copy()
+    try:
+        result = qualify(tree, dialect="postgres", schema=schema, validate_qualify_columns=True, expand_stars=True,
+                         identify=False)
+    except OptimizeError:
+        raise Unresolved(failure_code(original, schema)) from None
+    except RecursionError:
+        raise Unresolved(PARSE_ERROR) from None
+    except Exception:  # noqa: BLE001
+        raise Unresolved(PARSE_ERROR) from None
+    if any(is_projection_star(star) for star in result.find_all(exp.Star)):
+        raise Unresolved(UNEXPANDABLE_STAR)
+    return result
+
+
+def is_projection_star(star):
+    """A star that is a selected column (`*` or `t.*`), not the argument of count(*)."""
+    return not isinstance(star.parent, (exp.Count, exp.Dot))
+
+
+def has_projection_star(tree):
+    return any(isinstance(item, exp.Star) or (isinstance(item, exp.Column) and isinstance(item.this, exp.Star))
+               for select in tree.find_all(exp.Select) for item in select.expressions)
+
+
+def failure_code(tree, schema):
+    """ambiguous_column when a bare column name is held by two sources of its select, else unknown_column."""
+    try:
+        loose = qualify(tree.copy(), dialect="postgres", schema=schema, validate_qualify_columns=False,
+                        expand_stars=True, identify=False)
+        if any(is_projection_star(star) for star in loose.find_all(exp.Star)):
+            return UNEXPANDABLE_STAR
+        for scope in traverse_scope(loose):
+            for column in scope.unqualified_columns:
+                holders = 0
+                for source in scope.sources.values():
+                    if isinstance(source, exp.Table):
+                        known = schema.get(source.db, {}).get(source.name, {})
+                    else:
+                        known = {s.alias_or_name for s in source.expression.selects}
+                    holders += column.name in known
+                if holders > 1:
+                    return AMBIGUOUS_COLUMN
+    except OptimizeError as exc:
+        if "missing source schemas" in str(exc):  # classification only: the text is never kept
+            return UNEXPANDABLE_STAR if has_projection_star(tree) else AMBIGUOUS_COLUMN
+        return UNKNOWN_COLUMN
+    except Exception:  # noqa: BLE001
+        return UNKNOWN_COLUMN
+    return UNKNOWN_COLUMN
+
+
+def output_names(statement, names_by_relation):
+    """The output column names of the outermost projection, stars expanded from known relations; None if unknown."""
+    ctes = {cte.alias: cte.this for cte in statement.find_all(exp.CTE)}
+
+    def names_of(query):
+        query = query.unnest() if isinstance(query, exp.Subquery) else query
+        if isinstance(query, exp.SetOperation):
+            return names_of(query.left)
+        if not isinstance(query, exp.Select):
+            return None
+        out = []
+        for index, projection in enumerate(query.expressions):
+            if isinstance(projection, exp.Star) or (isinstance(projection, exp.Column) and isinstance(projection.this, exp.Star)):
+                found = star_names(query, projection.table if isinstance(projection, exp.Column) else "")
+                if found is None:
+                    return None
+                out += found
+            elif isinstance(projection, (exp.Alias, exp.Column)):
+                out.append(projection.alias_or_name)
+            else:
+                out.append(f"_col_{index}")
+        return out
+
+    def source_names(source):
+        if isinstance(source, exp.Subquery):
+            return names_of(source)
+        if isinstance(source, exp.Table):
+            if not source.db and source.name in ctes:
+                return names_of(ctes[source.name])
+            return names_by_relation.get((source.db, source.name))
+        return None
+
+    def star_names(query, qualifier):
+        parts = [query.args["from_"].this] if query.args.get("from_") else []
+        parts += [join.this for join in query.args.get("joins") or []]
+        out = []
+        for part in parts:
+            if qualifier and part.alias_or_name != qualifier:
+                continue
+            found = source_names(part)
+            if found is None:
+                return None
+            out += found
+        return out
+
+    try:
+        return names_of(statement)
+    except Exception:  # noqa: BLE001
+        return None
+
+
+def analyze_sql(sql, resolve_leaf, names_by_relation):
+    """The NodeLineage of one compiled SQL text. Never raises for a bad query: it returns it unresolved with a code."""
+    statement = None
+    relations = None
+    try:
+        statement = parse_one(sql)
+        relations = read_relations(statement, resolve_leaf)
+        tree = qualified(statement.copy(), build_schema(names_by_relation))
+        scope = build_scope(tree)
+        walker = Walker(resolve_leaf)
+        result = walker.walk(scope)
+    except Unresolved as failure:
+        names = output_names(statement, names_by_relation) if statement is not None else None
+        return NodeLineage(names, {}, set(), relations, failure.code)
+    except RecursionError:
+        return NodeLineage(None, {}, set(), relations, PARSE_ERROR)
+    except Exception:  # noqa: BLE001 - nothing the parser or the optimizer says is kept
+        return NodeLineage(None, {}, set(), relations, PARSE_ERROR)
+    return NodeLineage(result.columns, result.edges, result.rows, relations)
+
+
+def analyze_manifest(manifest):
+    """{node key: NodeLineage} for every model and singular test, in dependency order. Generic tests have no lineage
+    of their own (they are attached to a model column) and are not in the result."""
+    names = {}
+    found = {}
+
+    def resolve_leaf(schema, name):
+        key = manifest.resolve(schema, name)
+        node = manifest.nodes.get(key)
+        if key is None or (node is not None and node.kind != "model"):
+            raise Unresolved(UNKNOWN_RELATION)
+        return (node.name, True) if node is not None else (key, False)
+
+    for key, node in manifest.nodes.items():
+        if node.attached:
+            continue
+        if node.unresolved:
+            found[key] = NodeLineage(None, {}, set(), None, node.unresolved)
+            continue
+        found[key] = analyze_sql(node.compiled_code, resolve_leaf, names)
+        if node.kind == "model" and node.relation and found[key].columns:
+            names[node.relation] = found[key].columns
+    return found
