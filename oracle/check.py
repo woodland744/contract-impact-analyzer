@@ -17,8 +17,9 @@
    the expected mounts: outside /proc, /sys and /dev only the root, Docker's /etc files and
    docker-init, and the four read-only /oracle mounts; inside those trees only kernel and memory
    filesystems.
-Prints one JSON report and exits 0 only if every step holds. The replay of the expected impact sets
-is added by the milestone that writes the expectations.
+4. The replay (replay.py): every case's impact recomputed from the binding and the lineage equals its
+   hand-written expected impact.
+Prints one JSON report and exits 0 only if every step holds.
 """
 
 import importlib.util
@@ -28,10 +29,11 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import manifest  # noqa: E402
+import replay  # noqa: E402
 
 ROOT = "/oracle"
 EXPECTED_MOUNTS = {"bin", "expected", "cases", "binding.json"}
-ORACLE_FILES = {"check.py", "manifest.py", "README.md"}
+ORACLE_FILES = {"check.py", "manifest.py", "replay.py", "README.md"}
 # Hand-written data under expected/ and cases/: no code, only these names.
 DATA_NAMES = {"README.md", "lineage.json", "new.contract.yaml", "case.json", "expected-impact.json"}
 MANIFEST = "/opt/oracle-image.json"
@@ -161,6 +163,7 @@ def main():
     walk_problems, forbidden = walk(manifest_entries)
     mounts = set(os.listdir(ROOT))
     importable = sorted(name for name in FORBIDDEN_PACKAGES if importlib.util.find_spec(name) is not None)
+    replay_problems, replay_cases = replay.run(f"{ROOT}/binding.json", f"{ROOT}/expected", f"{ROOT}/cases")
     report = {
         "hardening_problems": hardening_problems,
         "walk_problems": walk_problems,
@@ -169,9 +172,12 @@ def main():
         "mounts_ok": mounts == EXPECTED_MOUNTS,
         "packages_importable": importable,
         "forbidden_paths": forbidden,
+        "replay_cases": replay_cases,
+        "replay_problems": replay_problems,
         "uid": os.getuid(),
     }
-    ok = not hardening_problems and not walk_problems and report["mounts_ok"] and not importable and not forbidden
+    ok = (not hardening_problems and not walk_problems and report["mounts_ok"] and not importable and not forbidden
+          and not replay_problems and replay_cases > 0)
     report["result"] = "passed" if ok else "failed"
     print(json.dumps(report, indent=2))
     return 0 if ok else 1
