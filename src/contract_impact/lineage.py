@@ -520,12 +520,8 @@ def analyze_sql(sql, resolve_leaf, names_by_relation):
     return NodeLineage(result.columns, result.edges, result.rows, relations)
 
 
-def analyze_manifest(manifest):
-    """{node key: NodeLineage} for every model and singular test, in dependency order. Generic tests have no lineage
-    of their own (they are attached to a model column) and are not in the result."""
-    names = {}
-    found = {}
-
+def make_resolver(manifest):
+    """resolve_leaf for a manifest: (schema, name) -> (relation name, is a model), or Unresolved(unknown_relation)."""
     def resolve_leaf(schema, name):
         key = manifest.resolve(schema, name)
         node = manifest.nodes.get(key)
@@ -533,6 +529,21 @@ def analyze_manifest(manifest):
             raise Unresolved(UNKNOWN_RELATION)
         return (node.name, True) if node is not None else (key, False)
 
+    return resolve_leaf
+
+
+def published_names(manifest, results):
+    """{(schema, name): output columns} for every model whose output names are known, resolved or not."""
+    return {manifest.nodes[key].relation: found.columns for key, found in results.items()
+            if manifest.nodes[key].kind == "model" and manifest.nodes[key].relation and found.columns}
+
+
+def analyze_manifest(manifest):
+    """{node key: NodeLineage} for every model and singular test, in dependency order. Generic tests have no lineage
+    of their own (they are attached to a model column) and are not in the result."""
+    names = {}
+    found = {}
+    resolve_leaf = make_resolver(manifest)
     for key, node in manifest.nodes.items():
         if node.attached:
             continue

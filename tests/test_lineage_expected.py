@@ -6,7 +6,7 @@ from pathlib import Path
 
 import pytest
 
-from contract_impact import lineage
+from contract_impact import lineage, queries
 from contract_impact import manifest as reader
 
 REPO = Path(__file__).resolve().parents[1]
@@ -29,3 +29,20 @@ def test_the_engine_equals_the_expected_lineage(key):
 
 def test_every_model_and_singular_test_is_covered_and_nothing_else():
     assert sorted(RESULTS) == LINEAGE_KEYS
+
+
+def test_the_full_engine_output_including_the_queries_equals_the_expectations_in_both_directions():
+    found, ignored = queries.load_queries(str(REPO / "fixtures" / "streaming" / "sql" / "metrics"), MANIFEST,
+                                          lineage.published_names(MANIFEST, RESULTS))
+    everything = {**RESULTS, **found}
+    expected_nodes = {key for key, node in EXPECTED.items() if "attached" not in node}
+    assert set(everything) == expected_nodes and ignored == 0
+    for key in expected_nodes:
+        got, want = everything[key].compact(), EXPECTED[key]
+        assert (got["columns"], got["rows"]) == (want["columns"], sorted(want["rows"])), key
+        assert {c: sorted(e) for c, e in got["edges"].items()} == {c: sorted(e) for c, e in want["edges"].items()}, key
+    attached = {k: n["attached"] for k, n in EXPECTED.items() if "attached" in n}
+    assert len(attached) == 8
+    for key, target in attached.items():
+        model, column = target.split(".")
+        assert column in everything[f"model:{model}"].columns, key
