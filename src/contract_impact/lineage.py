@@ -64,10 +64,6 @@ def merge(target, ref, kind):
         target[ref] = kind
 
 
-def indirect(refs):
-    return {ref: INDIRECT for ref in refs}
-
-
 class Result:
     """What a scope (a select, a CTE, a derived table, a set operation) computes."""
 
@@ -92,7 +88,6 @@ class Walker:
         self.cache = {}
         self.pending = {}                   # id(anchor expression) -> provisional Result (recursive CTEs)
         self.iterating = 0
-        self.relations = set()
 
     # -- scopes ---------------------------------------------------------------------------------------------
 
@@ -173,14 +168,13 @@ class Walker:
         while current is not None:
             found = current.sources.get(alias)
             if found is not None:
-                return self.build_source(current, alias, found)
+                return self.build_source(found)
             current = current.parent
         raise Unresolved(UNKNOWN_COLUMN)
 
-    def build_source(self, scope, alias, found):
+    def build_source(self, found):
         if isinstance(found, exp.Table):
             relation, is_model = self.resolve_leaf(found.db, found.name)
-            self.relations.add(relation)
             return Source(leaf=relation, is_model=is_model)
         anchor = id(found.expression)
         if anchor in self.pending:
@@ -196,7 +190,6 @@ class SelectContext:
         self.select = scope.expression
         self.sources = {}
         self.subqueries = {id(s.expression): s for s in scope.subquery_scopes}
-        self.touched = set()
         self.left_joins = {}
         self.inner_joins = []
         for join in self.select.args.get("joins") or []:

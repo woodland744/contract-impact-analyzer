@@ -1,7 +1,6 @@
 """The lineage engine (U7): the rules of the classification table on small SQL, the streaming facts the plan
 names, the unresolved-node cases with their codes (never a message), and determinism."""
 
-import copy
 import json
 import os
 import subprocess
@@ -193,17 +192,14 @@ def test_an_unresolved_node_still_publishes_the_names_of_its_outermost_projectio
     assert unknown.columns is None
 
 
-def test_a_planted_unresolvable_node_upstream_of_a_this_run_star_reader_leaves_the_reader_resolved():
+def test_a_planted_unresolvable_node_upstream_of_a_this_run_star_reader_leaves_the_reader_resolved(tmp_path):
     document = json.loads(FIXTURE.read_bytes())
     document["nodes"]["model.booking_analytics.stg_dimension_revision"]["compiled_code"] = (
         'select \'x\'::text as run_id, d.load_seq, d.dimension_name, d.natural_key, d.revision, d.valid_from, d.recorded_at, '
         'd.attributes, d.content_hash from "booking"."source"."nope" as d')
-    path = REPO / "docs" / "evidence" / "raw" / "explore" / "planted.json"
+    path = tmp_path / "planted.json"
     path.write_text(json.dumps(document), "utf-8")
-    try:
-        results = lineage.analyze_manifest(reader.load_manifest(str(path)))
-    finally:
-        path.unlink()
+    results = lineage.analyze_manifest(reader.load_manifest(str(path)))
     broken = results["model:stg_dimension_revision"]
     assert broken.unresolved == "unknown_relation" and broken.columns[:2] == ["run_id", "load_seq"]
     assert results["model:dimension_conflict"].unresolved is None
@@ -294,4 +290,3 @@ def test_the_output_is_identical_under_hash_seeds_0_and_1():
         assert done.returncode == 0, done.stderr
         outputs.append(done.stdout)
     assert outputs[0] == outputs[1] and len(outputs[0]) > 1000
-    assert copy.copy(outputs[0]) == outputs[1]
