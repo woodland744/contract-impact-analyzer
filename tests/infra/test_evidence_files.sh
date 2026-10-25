@@ -9,6 +9,7 @@ shopt -s inherit_errexit
 
 repo=$(cd "$(dirname "$0")/../.." && pwd)
 cd "$repo"
+raw=docs/evidence/raw/m1   # where the synthetic documents of the controls cite their files
 failures=0
 fail() { echo "FAIL: $*" >&2; failures=$((failures + 1)); }
 pass() { echo "ok: $*"; }
