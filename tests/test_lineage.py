@@ -200,10 +200,10 @@ def test_a_planted_unresolvable_node_upstream_of_a_this_run_star_reader_leaves_t
     path = tmp_path / "planted.json"
     path.write_text(json.dumps(document), "utf-8")
     results = lineage.analyze_manifest(reader.load_manifest(str(path)))
-    broken = results["model:stg_dimension_revision"]
-    assert broken.unresolved == "unknown_relation" and broken.columns[:2] == ["run_id", "load_seq"]
     assert results["model:dimension_conflict"].unresolved is None
     assert results["model:dim_customer_history"].unresolved is None
+    broken = results["model:stg_dimension_revision"]
+    assert broken.unresolved == "unknown_relation" and broken.columns[:2] == ["run_id", "load_seq"]
 
 
 def planted_star_results(tmp_path):
