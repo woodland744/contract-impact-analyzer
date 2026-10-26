@@ -1,0 +1,14 @@
+# generated at ad488bdf361835f765ef3711b096ac2f3c94c8d9 by:
+# git log --diff-filter=A --reverse --format='%h %ad %s' --date=iso-strict -- <path>
+== tests/expected/lineage.json
+337dee4 2026-12-04T01:13:41+00:00 test(m2): hand-written expected lineage and the ten change cases (U4), before any engine code
+== tests/cases/*/expected-impact.json
+337dee4 2026-12-04T01:13:41+00:00 test(m2): hand-written expected lineage and the ten change cases (U4), before any engine code
+== oracle/replay.py
+a94a260 2026-12-04T01:16:01+00:00 test(m2): the isolated replay oracle (U5), before any engine code
+== src/contract_impact/manifest.py
+0808049 2026-12-04T01:17:52+00:00 feat(m2): manifest reader and node graph (U6)
+== src/contract_impact/lineage.py
+6e468fe 2026-12-04T01:24:24+00:00 feat(m2): column lineage engine over the compiled project (U7)
+== src/contract_impact/queries.py
+9d4b87b 2026-12-04T01:25:10+00:00 feat(m2): query files in the lineage (U8)

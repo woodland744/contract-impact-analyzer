@@ -92,5 +92,12 @@ control query-symlinks-followed src/contract_impact/queries.py \
   'assert codes == {"query:big.sql": "too_large", "query:latin.sql": "not_utf8", "query:link.sql": "symlink",' \
   "${compose_env[@]}"
 
+# The evidence: a row's status is pinned
+control evidence-row-flipped docs/evidence/m2.md \
+  '| 3 | The oracle container passes its content walk, mount table and replay as composed | **passed** |' \
+  '| 3 | The oracle container passes its content walk, mount table and replay as composed | **failed** |' \
+  tests/test_evidence_m2.py::test_every_row_of_the_exit_check_table_has_its_pinned_status \
+  'assert mismatches(DOC.read_bytes().decode("utf-8"), EXPECTED) == []' "${compose_env[@]}"
+
 [ "$failures" -eq 0 ] || { echo "m2_controls: $failures control(s) did not fail as required" >&2; exit 1; }
 echo "m2_controls: passed (every mutation failed its guarding test at the assertion under test)"
