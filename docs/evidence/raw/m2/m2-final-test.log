@@ -1,0 +1,31 @@
+ Network dc-contract-impact-analyzer-run-test-20261204t013737z-f14545_default  Creating
+ Network dc-contract-impact-analyzer-run-test-20261204t013737z-f14545_default  Created
+============================= test session starts ==============================
+platform linux -- Python 3.12.15, pytest-9.1.1, pluggy-1.7.0
+rootdir: /workspace
+configfile: pyproject.toml
+testpaths: tests
+collected 393 items
+
+tests/infra/test_check_compose.py ...................................... [  9%]
+........................................................................ [ 27%]
+..................................                                       [ 36%]
+tests/infra/test_evidence.py .........................                   [ 43%]
+tests/infra/test_oracle_hardening.py .......                             [ 44%]
+tests/test_binding_fixture.py ......                                     [ 46%]
+tests/test_evidence_m1.py ...                                            [ 47%]
+tests/test_evidence_m2.py ..                                             [ 47%]
+tests/test_expectations_shape.py ....................................... [ 57%]
+..                                                                       [ 58%]
+tests/test_fixtures.py ......                                            [ 59%]
+tests/test_lineage.py .......................................            [ 69%]
+tests/test_lineage_expected.py ..........................                [ 76%]
+tests/test_manifest.py ........................                          [ 82%]
+tests/test_manifest_fixture.py ...............                           [ 86%]
+tests/test_no_line_splitting.py .......................                  [ 91%]
+tests/test_queries.py ........                                           [ 93%]
+tests/test_replay.py ..........                                          [ 96%]
+tests/test_text_hygiene.py ...                                           [ 97%]
+tests/test_toolkit_pin.py ...........                                    [100%]
+
+============================= 393 passed in 30.06s =============================
