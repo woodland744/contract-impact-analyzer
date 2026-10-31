@@ -192,3 +192,71 @@ def test_an_order_by_inside_an_aggregate_changes_its_value_and_is_direct():
 def test_a_sampled_table_fails_closed():
     # TABLESAMPLE keeps a random part of the rows, so no column dependency describes them
     assert analyze("select t.a from wh.t as t tablesample system (10)").unresolved == "unsupported_construct"
+
+
+# -- the delta review (c61fbc4): correlation through nested scopes, inherited windows, GROUP BY ALL --------------------
+# A correlated reference may sit in a derived table or a CTE inside the subquery; it still reads the outer row, so it is
+# the same dependency as in a direct correlated EXISTS (rows: what the subquery reads, its inherited rows, and the
+# outer left join's condition and rows, because the filter sees only matched rows).
+
+NESTED_ROWS = {"m.b", "u.x", "m.#rows", "u.k", "t.k"}
+
+
+def test_a_correlated_reference_inside_a_derived_table_of_a_subquery_depends_on_the_left_join():
+    result = analyze("select t.a from wh.t as t left join wh.u as u on u.k = t.k where exists "
+                     "(select 1 from (select m.a from wh.m as m where m.b = u.x) as d)")
+    assert result.unresolved is None and result.rows == NESTED_ROWS
+
+
+def test_a_correlated_reference_inside_a_cte_of_a_subquery_depends_on_the_left_join():
+    result = analyze("select t.a from wh.t as t left join wh.u as u on u.k = t.k where exists "
+                     "(with z as (select m.a from wh.m as m where m.b = u.x) select 1 from z)")
+    assert result.unresolved is None and result.rows == NESTED_ROWS
+
+
+# A window may be defined from another named window: it keeps that window's PARTITION BY (and ORDER BY unless it adds
+# its own), so the value depends on both definitions.
+
+
+def test_a_named_window_defined_from_another_keeps_the_partition_of_the_base():
+    result = analyze("select row_number() over w2 as r from wh.t as t "
+                     "window w1 as (partition by t.b), w2 as (w1 order by t.c)")
+    assert result.unresolved is None and result.edges["r"] == {"t.b": INDIRECT, "t.c": INDIRECT}
+
+
+def test_a_window_that_names_an_undefined_base_fails_closed():
+    assert analyze("select row_number() over (nope order by t.c) as r from wh.t as t").unresolved == "unsupported_construct"
+    assert analyze("select row_number() over w as r from wh.t as t window w as (w order by t.c)").unresolved == "unsupported_construct"
+
+
+def test_group_by_all_fails_closed_because_its_keys_are_implicit():
+    assert analyze("select t.a, count(*) as n from wh.t as t group by all").unresolved == "unsupported_construct"
+
+
+# The completeness guard: a resolved node has read every column reference in its SQL. What is not read is exempt only
+# for a reason that SQL semantics gives: a plain ORDER BY (no DISTINCT ON, LIMIT or OFFSET) changes neither values nor
+# the row set; the condition of a left join nothing reads leaves every left row as it was; a CTE or named window
+# nothing uses is never evaluated.
+
+
+def test_columns_that_semantics_says_cannot_matter_do_not_make_a_node_unresolved():
+    for sql in ["select t.a from wh.t as t order by t.b",
+                "select t.a from wh.t as t left join wh.u as u on u.k = t.k",
+                "with unused as (select u.x from wh.u as u where u.y = 1) select t.a from wh.t as t",
+                "select t.a from wh.t as t window w as (partition by t.b order by t.c)",
+                "select t.a from wh.t as t union all select u.k from wh.u as u order by 1"]:
+        result = analyze(sql)
+        assert result.unresolved is None, sql
+
+
+def test_the_guard_fails_a_node_closed_when_the_walk_skips_a_column_reference(monkeypatch):
+    original = lineage.SelectContext.visit
+
+    def skipping_filters(self, node, mode, refs, touched, projection):
+        if isinstance(node, lineage.exp.Filter):
+            return   # the walk "forgets" an aggregate FILTER: its WHERE columns are never visited
+        return original(self, node, mode, refs, touched, projection)
+
+    monkeypatch.setattr(lineage.SelectContext, "visit", skipping_filters)
+    result = analyze("select sum(t.a) filter (where t.b = 1) as s from wh.t as t")
+    assert result.unresolved == "unsupported_construct" and result.edges == {}
