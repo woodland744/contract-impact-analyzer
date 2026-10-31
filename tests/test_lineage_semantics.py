@@ -1,0 +1,169 @@
+"""Semantic tests of the classification rules on SQL the vendored project does not use (M2 review, P1 and P2).
+
+The expected answers are reasoned from what SQL means in PostgreSQL, not from the README or from the engine, and the
+reasoning is written beside each test. There is no database (plan Q3): "reasoned" means each statement about which rows
+or values can change when a column's data changes. Everything here uses small relations: t(a, b, c, k, run_id) and
+u(k, x, y) are sources, m(a, b, run_id) is a model. A model contributes its row set as `m.#rows` whenever its rows
+are read.
+
+A reference is "relation.column"; for a rows set every member is an indirect dependency of every output column.
+"""
+
+import pytest
+
+from contract_impact import lineage
+from contract_impact.lineage import DIRECT, INDIRECT, Unresolved
+
+TABLES = {("wh", "t"): (["a", "b", "c", "k", "run_id"], False), ("wh", "u"): (["k", "x", "y"], False),
+          ("wh", "m"): (["a", "b", "run_id"], True)}
+
+
+def resolve(schema, name):
+    if (schema, name) not in TABLES:
+        raise Unresolved(lineage.UNKNOWN_RELATION)
+    return name, TABLES[(schema, name)][1]
+
+
+def analyze(sql):
+    return lineage.analyze_sql(sql, resolve, {key: cols for key, (cols, _) in TABLES.items()})
+
+
+# A left join keeps every left row, so its condition alone never removes a row. But once a clause reads the right side,
+# the condition decides what that clause sees: `where u.x is null` keeps exactly the left rows with no match, and
+# "no match" is decided by u.k = t.k and by which rows u has. So the join condition (both sides) and the right side's
+# own row set are row-level dependencies of the node, exactly as if the join were inner.
+
+ANTI = "select t.a from wh.t as t left join wh.u as u on u.k = t.k where u.x is null"
+
+
+def test_an_anti_join_depends_on_the_condition_and_the_filter_for_every_row():
+    result = analyze(ANTI)
+    assert result.unresolved is None
+    assert result.rows == {"u.x", "u.k", "t.k"} and result.edges == {"a": {"t.a": DIRECT}}
+
+
+def test_an_anti_join_against_a_model_also_depends_on_the_models_row_set():
+    result = analyze("select t.a from wh.t as t left join wh.m as m on m.a = t.k where m.b is null")
+    assert result.rows == {"m.b", "m.a", "t.k", "m.#rows"}
+
+
+def test_a_right_side_filter_in_a_derived_table_brings_its_condition_and_its_rows():
+    result = analyze("select t.a from wh.t as t left join (select * from wh.m where run_id = 'x') as d on d.a = t.k "
+                     "where d.b is null")
+    assert result.rows == {"m.b", "m.a", "t.k", "m.run_id", "m.#rows"}
+
+
+def test_grouping_by_a_right_side_column_depends_on_the_condition():
+    result = analyze("select count(*) as n from wh.t as t left join wh.u as u on u.k = t.k group by u.x")
+    assert result.rows == {"u.x", "u.k", "t.k"}
+
+
+def test_having_a_right_side_column_depends_on_the_condition():
+    result = analyze("select t.a from wh.t as t left join wh.u as u on u.k = t.k group by t.a having max(u.x) > 1")
+    assert result.rows == {"t.a", "u.x", "u.k", "t.k"}
+
+
+def test_distinct_over_a_right_side_column_depends_on_the_condition():
+    result = analyze("select distinct u.x from wh.t as t left join wh.u as u on u.k = t.k")
+    assert result.rows == {"u.x", "u.k", "t.k"}
+
+
+def test_ordering_by_a_right_side_column_under_a_limit_depends_on_the_condition():
+    result = analyze("select t.a from wh.t as t left join wh.u as u on u.k = t.k order by u.x limit 1")
+    assert result.rows == {"u.x", "u.k", "t.k"}
+    assert analyze("select t.a from wh.t as t left join wh.u as u on u.k = t.k order by u.x").rows == set()
+
+
+def test_a_later_inner_join_on_a_right_side_column_depends_on_the_first_condition():
+    result = analyze("select t.a from wh.t as t left join wh.u as u on u.k = t.k join wh.m as m on m.a = u.x")
+    assert result.rows == {"m.a", "u.x", "u.k", "t.k", "m.#rows"}
+
+
+def test_a_subquery_filter_on_a_right_side_column_depends_on_the_condition():
+    result = analyze("select t.a from wh.t as t left join wh.u as u on u.k = t.k "
+                     "where u.x in (select m.a from wh.m as m)")
+    assert result.rows == {"u.x", "u.k", "t.k", "m.a", "m.#rows"}
+
+
+def test_a_left_join_inside_a_cte_feeding_a_filter_keeps_the_condition_through_the_columns():
+    result = analyze("with c as (select t.a, u.x from wh.t as t left join wh.u as u on u.k = t.k) "
+                     "select c.a from c where c.x is null")
+    assert result.rows == {"u.x", "u.k", "t.k"}
+
+
+def test_a_left_join_whose_right_side_is_not_read_by_any_row_clause_does_not_narrow_the_left_rows():
+    # every left row survives and the left columns are what they were: the condition changes nothing the node outputs
+    result = analyze("select t.a from wh.t as t left join wh.u as u on u.k = t.k")
+    assert result.rows == set() and result.edges == {"a": {"t.a": DIRECT}}
+
+
+def test_a_full_join_condition_is_a_row_dependency_of_every_column():
+    result = analyze("select t.a, u.x from wh.t as t full join wh.u as u on u.k = t.k")
+    assert result.rows == {"u.k", "t.k"}
+
+
+# A named window is part of the value of the window expression: row_number() over w depends on w's PARTITION BY and
+# ORDER BY exactly as if they were written inline.
+
+
+def test_a_named_window_makes_its_partition_and_order_indirect_for_the_column_that_uses_it():
+    result = analyze("select t.a, row_number() over w as r, lead(t.b) over w as nxt from wh.t as t "
+                     "window w as (partition by t.c order by t.k)")
+    assert result.unresolved is None
+    assert result.edges["a"] == {"t.a": DIRECT}
+    assert result.edges["r"] == {"t.c": INDIRECT, "t.k": INDIRECT}
+    assert result.edges["nxt"] == {"t.b": DIRECT, "t.c": INDIRECT, "t.k": INDIRECT}
+
+
+# ORDER BY ... LIMIT on a set operation decides which rows survive: it reads output columns, i.e. every branch's
+# column at that position. Without LIMIT or OFFSET the order changes neither values nor the row set.
+
+
+def test_order_by_and_limit_on_a_union_make_the_ordered_columns_row_dependencies():
+    result = analyze("select t.a as v from wh.t as t union all select u.k from wh.u as u order by 1 limit 3")
+    assert result.unresolved is None and result.rows == {"t.a", "u.k"}
+    by_name = analyze("select t.a as v from wh.t as t union all select u.k from wh.u as u order by v offset 1")
+    assert by_name.rows == {"t.a", "u.k"}
+    assert analyze("select t.a as v from wh.t as t union all select u.k from wh.u as u order by 1").rows == set()
+
+
+# Clauses the walk does not read must not be ignored: the node is unresolved, so everything downstream is possibly
+# impacted, never silently unaffected.
+
+
+@pytest.mark.parametrize("sql", [
+    "select t.a from wh.t as t union all select u.k from wh.u as u order by t.a limit 1",
+    "select t.a from wh.t as t qualify row_number() over (partition by t.b order by t.c) = 1",
+    "select t.a into new_table from wh.t as t",
+    "select t.a from wh.t as t, lateral (select u.x from wh.u as u where u.k = t.k) as l",
+])
+def test_constructs_the_walk_does_not_read_fail_closed(sql):
+    assert analyze(sql).unresolved in {"unsupported_construct", "parse_error"}
+
+
+# Rollup, cube and grouping sets read their expressions: every one is a row dependency.
+
+
+@pytest.mark.parametrize("group", ["rollup (t.a, t.b)", "cube (t.a, t.b)", "grouping sets ((t.a), (t.b))"])
+def test_grouping_extensions_read_all_their_expressions(group):
+    result = analyze(f"select t.a, count(*) as n from wh.t as t group by {group}")
+    assert result.rows == {"t.a", "t.b"}
+
+
+# A subquery in HAVING and an OFFSET are rule-table rows no vendored query exercises.
+
+
+def test_a_subquery_in_having_and_an_offset_make_everything_they_read_indirect():
+    result = analyze("select t.a from wh.t as t group by t.a having count(*) > (select count(*) from wh.u as u where u.x = t.a)")
+    assert result.rows == {"t.a", "u.x"}
+    offset = analyze("select t.a from wh.t as t order by t.b offset 2")
+    assert offset.rows == {"t.b"}
+
+
+# Postgres rejects an unqualified column that two sources of a select could hold, and a source's columns are unknown:
+# the analyzer must not guess which source it names.
+
+
+def test_an_unqualified_column_over_a_source_and_a_model_is_ambiguous():
+    assert analyze("select x from wh.u as u join wh.m as m on m.a = u.k").unresolved == "ambiguous_column"
+    assert analyze("select a from wh.m as m join wh.u as u on m.a = u.k").unresolved is None
