@@ -1,0 +1,1 @@
+>       assert analyze("select t.a from wh.t as t tablesample system (10)").unresolved == "unsupported_construct"

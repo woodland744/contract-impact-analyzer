@@ -1,0 +1,1 @@
+>       assert result.rows == {"u.x", "u.k", "t.k"} and result.edges == {"a": {"t.a": DIRECT}}

@@ -1,0 +1,1 @@
+>       assert analyze("select x from wh.s as s join wh.m as m on m.a = s.k").unresolved == "ambiguous_column"
