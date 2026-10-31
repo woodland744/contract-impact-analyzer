@@ -25,14 +25,20 @@ row-level dependencies, so `R.#rows` is reached when any reference in R's own `r
 
 - **`edges`, direct:** columns in the projection expression, including CASE conditions and function and aggregate arguments.
 - **`edges`, indirect:** an aggregate's `FILTER (WHERE ...)`; a window's `PARTITION BY` and `ORDER BY` (for that
-  window's column only); and, for a column that reads the right side of a LEFT JOIN, the join condition and the
-  right relation's row-level dependencies (so the left-join rule is per column: a left join never narrows the rows
-  of the left side).
+  window's column only, named windows included); and, for a column that reads the right side of a LEFT JOIN, the
+  join condition and the right relation's row-level dependencies. A left join alone never narrows the left side's
+  rows, so it is not in `rows` by itself ...
+- **... until a row clause reads its right side.** `WHERE`, `GROUP BY`, `HAVING`, `DISTINCT`, `ORDER BY` under a
+  `LIMIT` and a later join condition that read a column of a left join's right side see only the rows the condition
+  matched (an anti-join, `left join ... where r.id is null`, is decided by the condition). Then that join's
+  condition (both sides) and its right relation's row-level dependencies are in `rows`, and so is the condition of
+  any other left join that condition reads.
 - **`rows`:** `WHERE`, `GROUP BY` (positions resolved), `HAVING`, `DISTINCT` and `DISTINCT ON` expressions (plain
   `DISTINCT`: every projected expression), inner, cross and full join conditions and `USING`, `ORDER BY` when the
   select has `DISTINCT ON`, `LIMIT` or `OFFSET`, everything a subquery in `WHERE` or `HAVING` reads (and its inherited
   rows), set operations (each branch's rows apply to every output column), and the inherited `R.#rows` of every
-  relation read outside a left join's right side. Plain `ORDER BY` is not a dependency.
+  relation read outside a left join's right side. Plain `ORDER BY` is not a dependency; `ORDER BY` on a set
+  operation under a `LIMIT` or `OFFSET` makes the ordered output columns (each branch's) row dependencies.
 - A reference can appear both in a column's `edges` (direct) and in `rows`: the effective kind of a column is its
   best kind, direct over indirect, over its `edges` and the node's `rows`.
 - Subqueries, CTEs and derived tables are flattened: references always name columns of the node's immediate

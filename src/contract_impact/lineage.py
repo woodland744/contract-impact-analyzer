@@ -29,6 +29,11 @@ UNEXPANDABLE_STAR = "unexpandable_star"
 AMBIGUOUS_COLUMN = "ambiguous_column"
 UNKNOWN_COLUMN = "unknown_column"
 UNSUPPORTED_CONSTRUCT = "unsupported_construct"
+# The arguments of a select and of a set operation the walk reads; any other non-empty argument (QUALIFY, INTO, ...)
+# would be silently ignored, so it makes the node unresolved instead.
+SELECT_ARGS = {"expressions", "from_", "joins", "where", "group", "having", "order", "limit", "offset", "distinct",
+               "with_", "windows", "locks"}
+SET_OPERATION_ARGS = {"this", "expression", "distinct", "order", "limit", "offset", "with_"}
 CODES = (PARSE_ERROR, NOT_A_QUERY, UNKNOWN_RELATION, UNEXPANDABLE_STAR, AMBIGUOUS_COLUMN, UNKNOWN_COLUMN,
          UNSUPPORTED_CONSTRUCT)
 
@@ -88,6 +93,7 @@ class Walker:
         self.cache = {}
         self.pending = {}                   # id(anchor expression) -> provisional Result (recursive CTEs)
         self.iterating = 0
+        self.escapes = {}                   # id(scope) -> aliases of enclosing scopes its columns read (correlation)
 
     # -- scopes ---------------------------------------------------------------------------------------------
 
@@ -104,6 +110,7 @@ class Walker:
         return result
 
     def walk_set_operation(self, scope):
+        check_args(scope.expression, SET_OPERATION_ARGS)
         left, right = scope.set_operation_scopes
         names = scope.outer_columns or None
         anchor = id(left.expression)
@@ -140,7 +147,26 @@ class Walker:
         if scope.expression.args.get("distinct"):
             for refs in edges.values():
                 rows |= set(refs)
+        rows |= self.ordered_columns(scope.expression, columns, edges)
         return Result(columns, edges, rows)
+
+    @staticmethod
+    def ordered_columns(expression, columns, edges):
+        """ORDER BY on a set operation decides which rows survive a LIMIT or OFFSET: the ordered output columns."""
+        order = expression.args.get("order")
+        if order is None or not (expression.args.get("limit") or expression.args.get("offset")):
+            return set()
+        rows = set()
+        for item in order.expressions:
+            target = item.this
+            if isinstance(target, exp.Literal) and not target.is_string and 1 <= int(target.this) <= len(columns):
+                name = columns[int(target.this) - 1]
+            elif isinstance(target, exp.Column) and not target.table and target.name in edges:
+                name = target.name
+            else:
+                raise Unresolved(UNSUPPORTED_CONSTRUCT)
+            rows |= set(edges[name])
+        return rows
 
     # -- one select -----------------------------------------------------------------------------------------
 
@@ -148,6 +174,7 @@ class Walker:
         select = scope.expression
         if not isinstance(select, exp.Select):
             raise Unresolved(UNSUPPORTED_CONSTRUCT)
+        check_args(select, SELECT_ARGS)
         context = SelectContext(self, scope)
         context.check_constructs()
         rows = context.row_dependencies()
@@ -182,6 +209,12 @@ class Walker:
         return Source(result=self.walk(found))
 
 
+def check_args(expression, allowed):
+    """Unresolved(unsupported_construct) when the expression carries an argument the walk does not read."""
+    if any(value and key not in allowed for key, value in expression.args.items()):
+        raise Unresolved(UNSUPPORTED_CONSTRUCT)
+
+
 class SelectContext:
     """The state of one select while its references are collected."""
 
@@ -192,6 +225,7 @@ class SelectContext:
         self.subqueries = {id(s.expression): s for s in scope.subquery_scopes}
         self.left_joins = {}
         self.inner_joins = []
+        self.windows = {w.this.name: w for w in self.select.args.get("windows") or []}
         for join in self.select.args.get("joins") or []:
             alias = join.this.alias_or_name
             side = (join.args.get("side") or "").upper()
@@ -215,6 +249,8 @@ class SelectContext:
         parts = [select.args["from_"].this] if select.args.get("from_") else []
         parts += [join.this for join in select.args.get("joins") or []]
         if not all(isinstance(part, (exp.Table, exp.Subquery)) for part in parts):
+            raise Unresolved(UNSUPPORTED_CONSTRUCT)
+        if any(part.args.get("sample") or part.args.get("pivots") for part in parts):
             raise Unresolved(UNSUPPORTED_CONSTRUCT)
         for join in select.args.get("joins") or []:
             if join.args.get("using") is not None:
@@ -242,27 +278,34 @@ class SelectContext:
                 rows |= self.inherited(alias)
         for join in self.inner_joins:
             if join.args.get("on") is not None:
-                rows |= set(self.collect(join.args["on"], INDIRECT)[0])
+                self.add_rows(rows, join.args["on"])
         for clause in ("where", "having"):
             node = select.args.get(clause)
             if node is not None:
-                rows |= set(self.collect(node.this, INDIRECT)[0])
+                self.add_rows(rows, node.this)
         group = select.args.get("group")
         if group is not None:
             for item in group.expressions:
-                rows |= set(self.collect(self.positional(item), INDIRECT)[0])
+                self.add_rows(rows, self.positional(item))
         distinct = select.args.get("distinct")
         if distinct is not None:
             on = distinct.args.get("on")
-            targets = on.expressions if on is not None else select.expressions
-            for item in targets:
-                rows |= set(self.collect(self.positional(item), INDIRECT)[0])
+            for item in on.expressions if on is not None else select.expressions:
+                self.add_rows(rows, self.positional(item))
         order = select.args.get("order")
         if order is not None and (distinct is not None and distinct.args.get("on") is not None
                                   or select.args.get("limit") is not None or select.args.get("offset") is not None):
             for item in order.expressions:
-                rows |= set(self.collect(self.positional(item.this), INDIRECT)[0])
+                self.add_rows(rows, self.positional(item.this))
         return rows
+
+    def add_rows(self, rows, node):
+        """The references of a row-level clause. A clause that reads the right side of a left join sees only the rows
+        the join condition matched, so that join's condition and its right side's rows decide the node's rows too."""
+        refs, touched = self.collect(node, INDIRECT)
+        rows |= set(refs)
+        for alias in sorted(touched & set(self.left_joins)):
+            rows |= set(self.left_side_extras(alias))
 
     def positional(self, item):
         """A GROUP BY or ORDER BY ordinal stands for that projection; an output alias for its expression."""
@@ -274,13 +317,18 @@ class SelectContext:
                     return projection
         return item
 
-    def left_side_extras(self, alias):
-        """For a column that reads the right side of a left join: the join condition and that side's own row dependencies."""
+    def left_side_extras(self, alias, seen=()):
+        """For a column or a row clause that reads the right side of a left join: the join condition and that side's own
+        row dependencies, and those of any other left join the condition itself reads."""
         join = self.left_joins[alias]
         refs = {ref: INDIRECT for ref in self.inherited(alias)}
         if join.args.get("on") is not None:
-            for ref, kind in self.collect(join.args["on"], INDIRECT)[0].items():
+            found, touched = self.collect(join.args["on"], INDIRECT)
+            for ref, kind in found.items():
                 merge(refs, ref, kind)
+            for other in sorted((touched & set(self.left_joins)) - set(seen) - {alias}):
+                for ref, kind in self.left_side_extras(other, (*seen, alias)).items():
+                    merge(refs, ref, kind)
         return refs
 
     # -- references -----------------------------------------------------------------------------------------
@@ -299,26 +347,39 @@ class SelectContext:
             self.visit(node.args["expression"].this, INDIRECT, refs, touched, projection)
         elif isinstance(node, exp.Window):
             self.visit(node.this, mode, refs, touched, projection)
-            for item in node.args.get("partition_by") or []:
-                self.visit(item, INDIRECT, refs, touched, projection)
-            order = node.args.get("order")
-            if order is not None:
-                for item in order.expressions:
+            definitions = [node]
+            name = node.args.get("alias")
+            if name is not None:
+                if name.name not in self.windows:
+                    raise Unresolved(UNSUPPORTED_CONSTRUCT)
+                definitions.append(self.windows[name.name])
+            for definition in definitions:
+                for item in definition.args.get("partition_by") or []:
                     self.visit(item, INDIRECT, refs, touched, projection)
+                order = definition.args.get("order")
+                if order is not None:
+                    for item in order.expressions:
+                        self.visit(item, INDIRECT, refs, touched, projection)
         elif isinstance(node, exp.Query):
-            self.subquery(node, refs, projection)
+            self.subquery(node, refs, touched, projection)
         else:
             for child in node.iter_expressions():
                 self.visit(child, mode, refs, touched, projection)
 
-    def subquery(self, node, refs, projection):
+    def subquery(self, node, refs, touched, projection):
         """A subquery (in WHERE, HAVING or a join condition): everything it reads, and its rows, become indirect."""
         if projection:
             raise Unresolved(UNSUPPORTED_CONSTRUCT)
         inner = node if id(node) in self.subqueries else node.this
         if id(inner) not in self.subqueries:
             raise Unresolved(UNSUPPORTED_CONSTRUCT)
-        result = self.walker.walk(self.subqueries[id(inner)])
+        subscope = self.subqueries[id(inner)]
+        result = self.walker.walk(subscope)
+        for alias in self.walker.escapes.get(id(subscope), ()):
+            if alias in self.aliases:
+                touched.add(alias)
+            else:
+                self.walker.escapes.setdefault(id(self.scope), set()).add(alias)
         for edge in result.edges.values():
             for ref in edge:
                 merge(refs, ref, INDIRECT)
@@ -332,6 +393,8 @@ class SelectContext:
         source = self.source(alias)
         if alias in self.aliases:
             touched.add(alias)
+        else:
+            self.walker.escapes.setdefault(id(self.scope), set()).add(alias)
         if source.leaf is not None:
             merge(refs, f"{source.leaf}.{name}", mode)
             return
@@ -390,6 +453,7 @@ def qualified(tree, schema):
     for table in tree.find_all(exp.Table):
         table.set("catalog", None)
     original = tree.copy()
+    check_unqualified_columns(tree, schema)
     try:
         result = qualify(tree, dialect="postgres", schema=schema, validate_qualify_columns=True, expand_stars=True,
                          identify=False)
@@ -402,6 +466,24 @@ def qualified(tree, schema):
     if any(is_projection_star(star) for star in result.find_all(exp.Star)):
         raise Unresolved(UNEXPANDABLE_STAR)
     return result
+
+
+def check_unqualified_columns(tree, schema):
+    """A bare column name in a select that joins a relation of unknown columns (a source) could belong to it: ambiguous."""
+    try:
+        scopes = list(traverse_scope(tree))
+    except Exception:  # noqa: BLE001 - qualification reports what is wrong with the tree
+        return
+    for scope in scopes:
+        select = scope.expression
+        if not isinstance(select, exp.Select):
+            continue
+        parts = [select.args["from_"].this] if select.args.get("from_") else []
+        parts += [join.this for join in select.args.get("joins") or []]
+        unknown = [p for p in parts if isinstance(scope.sources.get(p.alias_or_name), exp.Table)
+                   and not schema.get(p.db, {}).get(p.name)]
+        if len(parts) > 1 and unknown and scope.unqualified_columns:
+            raise Unresolved(AMBIGUOUS_COLUMN)
 
 
 def is_projection_star(star):

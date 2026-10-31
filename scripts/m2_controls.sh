@@ -86,11 +86,73 @@ control manifest-version-not-checked src/contract_impact/manifest.py \
   'with pytest.raises(AnalysisError) as caught:' "${compose_env[@]}"
 
 control query-symlinks-followed src/contract_impact/queries.py \
-  '        descriptor = os.open(path, os.O_RDONLY | os.O_NOFOLLOW)' \
-  '        descriptor = os.open(path, os.O_RDONLY)' \
+  '        descriptor = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)' \
+  '        descriptor = os.open(path, os.O_RDONLY | os.O_NONBLOCK)' \
   "tests/test_queries.py::test_a_symlinked_file_a_file_that_is_not_utf8_and_a_file_over_a_mebibyte_are_reported_with_codes" \
   'assert codes == {"query:big.sql": "too_large", "query:latin.sql": "not_utf8", "query:link.sql": "symlink",' \
   "${compose_env[@]}"
+
+# Rules both the engine and the expectations share: semantic tests reasoned from SQL (tests/test_lineage_semantics.py)
+SEM=tests/test_lineage_semantics.py
+control left-join-right-side-filter-ignored src/contract_impact/lineage.py \
+  '            rows |= set(self.left_side_extras(alias))' \
+  '            pass' \
+  "$SEM::test_an_anti_join_depends_on_the_condition_and_the_filter_for_every_row" \
+  'assert result.rows == {"u.x", "u.k", "t.k"} and result.edges == {"a": {"t.a": DIRECT}}' "${compose_env[@]}"
+
+control chained-left-join-condition-ignored src/contract_impact/lineage.py \
+  '            for other in sorted((touched & set(self.left_joins)) - set(seen) - {alias}):' \
+  '            for other in []:' \
+  "$SEM::test_chained_left_joins_bring_the_earlier_condition_when_a_later_right_side_is_filtered" \
+  'assert result.rows == {"m.b", "m.a", "u.x", "u.k", "t.k", "m.#rows"}' "${compose_env[@]}"
+
+control named-window-ignored src/contract_impact/lineage.py \
+  '                definitions.append(self.windows[name.name])' \
+  '                pass' \
+  "$SEM::test_a_named_window_makes_its_partition_and_order_indirect_for_the_column_that_uses_it" \
+  'assert result.edges["r"] == {"t.c": INDIRECT, "t.k": INDIRECT}' "${compose_env[@]}"
+
+control set-operation-order-limit-ignored src/contract_impact/lineage.py \
+  '        rows |= self.ordered_columns(scope.expression, columns, edges)' \
+  '        pass' \
+  "$SEM::test_order_by_and_limit_on_a_union_make_the_ordered_columns_row_dependencies" \
+  'assert result.unresolved is None and result.rows == {"t.a", "u.k"}' "${compose_env[@]}"
+
+control unread-clauses-accepted src/contract_impact/lineage.py \
+  '    if any(value and key not in allowed for key, value in expression.args.items()):' \
+  '    if False:' \
+  "$SEM::test_constructs_the_walk_does_not_read_fail_closed[select t.a from wh.t as t qualify row_number() over (partition by t.b order by t.c) = 1]" \
+  'assert analyze(sql).unresolved in {"unsupported_construct", "parse_error", "unknown_relation"}' "${compose_env[@]}"
+
+control source-and-model-join-guessed src/contract_impact/lineage.py \
+  '        if len(parts) > 1 and unknown and scope.unqualified_columns:' \
+  '        if False:' \
+  "$SEM::test_an_unqualified_column_over_a_source_and_a_model_is_ambiguous" \
+  'assert analyze("select x from wh.s as s join wh.m as m on m.a = s.k").unresolved == "ambiguous_column"' "${compose_env[@]}"
+
+control sampled-table-accepted src/contract_impact/lineage.py \
+  '        if any(part.args.get("sample") or part.args.get("pivots") for part in parts):' \
+  '        if False:' \
+  "$SEM::test_a_sampled_table_fails_closed" \
+  'assert analyze("select t.a from wh.t as t tablesample system (10)").unresolved == "unsupported_construct"' "${compose_env[@]}"
+
+control unreadable-directory-passes-silently src/contract_impact/queries.py \
+  '            raise AnalysisError(ROLE, "unreadable") from None' \
+  '            listing = []' \
+  "tests/test_queries.py::test_an_unreadable_directory_is_an_input_error_with_a_code" \
+  'with pytest.raises(AnalysisError) as caught:' "${compose_env[@]}"
+
+control fifo-open-blocks src/contract_impact/queries.py \
+  'os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK' \
+  'os.O_RDONLY | os.O_NOFOLLOW' \
+  "tests/test_queries.py::test_a_fifo_swapped_in_after_the_walk_is_reported_not_waited_for" \
+  'assert queries.read_file(str(fifo)) == (None, "unreadable")' "${compose_env[@]}"
+
+control file-cap-checked-late src/contract_impact/queries.py \
+  '            if len(found) > MAX_FILES:' \
+  '            if False:' \
+  "tests/test_queries.py::test_the_file_cap_stops_the_walk_instead_of_finishing_it" \
+  'with pytest.raises(AnalysisError) as caught:' "${compose_env[@]}"
 
 # The evidence: a row's status is pinned
 control evidence-row-flipped docs/evidence/m2.md \

@@ -98,3 +98,42 @@ def test_a_missing_or_non_directory_input_is_an_input_error(tmp_path):
         with pytest.raises(AnalysisError) as caught:
             load(target)
         assert (caught.value.role, caught.value.code) == ("queries", "not_a_directory")
+
+
+def test_an_unreadable_directory_is_an_input_error_with_a_code(tmp_path):
+    write(tmp_path, "locked/q.sql", "select 1 as x")
+    (tmp_path / "locked").chmod(0)
+    try:
+        with pytest.raises(AnalysisError) as caught:
+            load(tmp_path)
+        assert (caught.value.role, caught.value.code) == ("queries", "unreadable")
+        assert "locked" not in str(caught.value)
+    finally:
+        (tmp_path / "locked").chmod(0o755)
+
+
+def test_a_fifo_swapped_in_after_the_walk_is_reported_not_waited_for(tmp_path):
+    import signal
+
+    fifo = tmp_path / "pipe.sql"
+    os.mkfifo(fifo)
+
+    def hung(*_):
+        raise AssertionError("reading the pipe hung")
+
+    previous = signal.signal(signal.SIGALRM, hung)
+    signal.alarm(20)
+    try:
+        assert queries.read_file(str(fifo)) == (None, "unreadable")
+    finally:
+        signal.alarm(0)
+        signal.signal(signal.SIGALRM, previous)
+
+
+def test_the_file_cap_stops_the_walk_instead_of_finishing_it(tmp_path, monkeypatch):
+    for index in range(10):
+        write(tmp_path, f"q{index}.sql", "select 1 as x")
+    monkeypatch.setattr(queries, "MAX_FILES", 3)
+    with pytest.raises(AnalysisError) as caught:
+        queries.walk(str(tmp_path))
+    assert caught.value.code == "too_many_files"

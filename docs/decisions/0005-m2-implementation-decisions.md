@@ -1,10 +1,10 @@
 # 0005: Decisions made while implementing M2
 
 Non-product decisions taken inside the plan's KTDs (workspace rule: decisions live in the repo). No product
-question arose, and **no hand-written expectation was changed**: the engine (written after the expectations and
-the replay were committed) equalled `tests/expected/lineage.json` for every model, singular test and query, and the
+question arose, and **no hand-written expectation was changed**: the engine (committed after the expectations and
+the replay) equalled `tests/expected/lineage.json` for every model, singular test and query, and the
 replay equalled all ten `expected-impact.json` files, without an edit to either. The order is checked by
-`tests/infra/test_commit_order.sh`: expectations `337dee4`, replay `a94a260`, manifest reader `0808049`, engine
+`tests/infra/test_commit_order.sh` (git proves *committed* after, not *written* after; what shows the expectations are right is the review's independent hand derivation of them, and the fix round's semantic tests): expectations `337dee4`, replay `a94a260`, manifest reader `0808049`, engine
 `6e468fe`, query files `9d4b87b`.
 
 ## The shape of the expected lineage (U4)
@@ -63,3 +63,42 @@ None. All 19 models (including `fee_decision`: a recursive CTE with a column lis
   `tmp_path`.
 - The replay runs in the `oracle` service next to the content walk; `tests/test_replay.py` also runs it in `dev`
   against planted errors, because a container cannot swap its read-only mounts.
+
+## Review round (of 0926600): rules the engine and the expectations shared
+
+The review found that the equality of engine and expectations could not catch a wrong rule both share, and one was
+wrong: a left join's condition and right-side rows were added only to projection columns, so a row clause reading
+the right side (an anti-join) dropped them. No vendored expectation changed: none of the 19 models, 5 singular
+tests or 7 queries has such a clause (checked by running `tests/test_lineage_expected.py` after the fix).
+
+- **Order.** `tests/test_lineage_semantics.py` (`2d8e378`) was committed before the fix (15 of 23 failed on `0926600`
+  by design); the fix commit follows it. Its expectations are reasoned from PostgreSQL semantics, written beside each
+  test; there is no database (plan Q3).
+- **Fixed:** the left-join rule (any row clause that reads a right side adds that join's condition and rows, and a
+  condition that reads another left join adds that one too, also through correlated subqueries); named `WINDOW`
+  clauses; `ORDER BY ... LIMIT/OFFSET` on a set operation; unread clauses fail closed (an allowlist of select and
+  set-operation arguments; `QUALIFY`, `INTO` and similar are `unsupported_construct`); a sampled or pivoted table
+  fails closed; an unqualified column in a select that joins a relation of unknown columns is `ambiguous_column`.
+  Query files: an unreadable directory is `unreadable` (exit 3), files open with `O_NONBLOCK` and the type is checked
+  on the opened descriptor, and the 1,000-file cap stops the walk.
+- **Sweep of the rule table for the same class (a dependency attached to projections only):**
+
+| Rule or construct | Outcome |
+|---|---|
+| Left join, row clause reads the right side (WHERE, GROUP BY, HAVING, DISTINCT, ORDER BY+LIMIT, later ON, subquery) | was wrong; fixed; tests for each |
+| Chained left joins, condition reading an earlier right side | fixed; test |
+| Correlated subquery reading a right side | fixed; test |
+| Left join inside a CTE or derived table feeding an outer filter | right (the columns carry the extras); test |
+| Full join | right (condition in rows, both sides inherit); test |
+| Right join | fails closed (`unsupported_construct`); test |
+| Left join read only by projections | right, unchanged |
+| EXISTS and IN subqueries, HAVING subquery | right; tests |
+| LATERAL, UNNEST, VALUES in a FROM | fail closed; test |
+| Rollup, cube, grouping sets | right (their expressions are row dependencies); tests |
+| Window frame, named window, window in an aggregate FILTER | named window was missed, fixed; the others right |
+| `ORDER BY` inside an aggregate (`string_agg(x order by y)`) | y is part of the value: direct; test |
+| Set operation `ORDER BY`/`LIMIT`/`OFFSET` | was missed; fixed; test. `INTERSECT`/`EXCEPT` fail closed |
+| TABLESAMPLE and PIVOT on a table | fail closed; test |
+| `QUALIFY`, `INTO`, other unread clauses | fail closed by allowlist; tests |
+
+Each fix has a control in `scripts/m2_controls.sh` that removes it and fails at the semantic test's assertion.

@@ -25,7 +25,7 @@ def unreadable(code):
 def read_file(path):
     """The file's text, or the code of an unresolved node: never the content."""
     try:
-        descriptor = os.open(path, os.O_RDONLY | os.O_NOFOLLOW)
+        descriptor = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
     except OSError:
         return None, "symlink" if os.path.islink(path) else "unreadable"
     try:
@@ -46,25 +46,32 @@ def read_file(path):
 
 
 def walk(directory):
-    """(sorted list of (relative path, absolute path) of .sql entries, number of other entries ignored)."""
+    """(sorted list of (relative path, absolute path) of .sql entries, number of other entries ignored). An unreadable
+    directory is an input error, and the walk stops as soon as there are more than MAX_FILES files."""
     found, ignored = [], 0
     pending = [("", directory)]
     while pending:
         prefix, current = pending.pop()
-        with os.scandir(current) as entries:
-            for entry in sorted(entries, key=lambda e: e.name):
-                relative = f"{prefix}{entry.name}"
-                if entry.is_symlink():
-                    if entry.name.endswith(SUFFIX):
-                        found.append((relative, entry.path))
-                    else:
-                        ignored += 1
-                elif entry.is_dir(follow_symlinks=False):
-                    pending.append((f"{relative}/", entry.path))
-                elif entry.is_file(follow_symlinks=False) and entry.name.endswith(SUFFIX):
+        try:
+            with os.scandir(current) as entries:
+                listing = sorted(entries, key=lambda e: e.name)
+        except OSError:
+            raise AnalysisError(ROLE, "unreadable") from None
+        for entry in listing:
+            relative = f"{prefix}{entry.name}"
+            if entry.is_symlink():
+                if entry.name.endswith(SUFFIX):
                     found.append((relative, entry.path))
                 else:
                     ignored += 1
+            elif entry.is_dir(follow_symlinks=False):
+                pending.append((f"{relative}/", entry.path))
+            elif entry.is_file(follow_symlinks=False) and entry.name.endswith(SUFFIX):
+                found.append((relative, entry.path))
+            else:
+                ignored += 1
+            if len(found) > MAX_FILES:
+                raise AnalysisError(ROLE, "too_many_files")
     return sorted(found), ignored
 
 
@@ -73,8 +80,6 @@ def load_queries(directory, manifest, names_by_relation):
     if not os.path.isdir(directory) or os.path.islink(directory):
         raise AnalysisError(ROLE, "not_a_directory")
     files, ignored = walk(directory)
-    if len(files) > MAX_FILES:
-        raise AnalysisError(ROLE, "too_many_files")
     resolve_leaf = lineage.make_resolver(manifest)
     found = {}
     for relative, path in files:

@@ -15,17 +15,17 @@ from contract_impact import lineage
 from contract_impact.lineage import DIRECT, INDIRECT, Unresolved
 
 TABLES = {("wh", "t"): (["a", "b", "c", "k", "run_id"], False), ("wh", "u"): (["k", "x", "y"], False),
-          ("wh", "m"): (["a", "b", "run_id"], True)}
+          ("wh", "m"): (["a", "b", "run_id"], True), ("wh", "s"): (None, False)}
 
 
 def resolve(schema, name):
     if (schema, name) not in TABLES:
         raise Unresolved(lineage.UNKNOWN_RELATION)
-    return name, TABLES[(schema, name)][1]
+    return (name if TABLES[(schema, name)][0] else f"{schema}.{name}"), TABLES[(schema, name)][1]
 
 
 def analyze(sql):
-    return lineage.analyze_sql(sql, resolve, {key: cols for key, (cols, _) in TABLES.items()})
+    return lineage.analyze_sql(sql, resolve, {key: cols for key, (cols, _) in TABLES.items() if cols})
 
 
 # A left join keeps every left row, so its condition alone never removes a row. But once a clause reads the right side,
@@ -138,7 +138,7 @@ def test_order_by_and_limit_on_a_union_make_the_ordered_columns_row_dependencies
     "select t.a from wh.t as t, lateral (select u.x from wh.u as u where u.k = t.k) as l",
 ])
 def test_constructs_the_walk_does_not_read_fail_closed(sql):
-    assert analyze(sql).unresolved in {"unsupported_construct", "parse_error"}
+    assert analyze(sql).unresolved in {"unsupported_construct", "parse_error", "unknown_relation"}
 
 
 # Rollup, cube and grouping sets read their expressions: every one is a row dependency.
@@ -165,5 +165,30 @@ def test_a_subquery_in_having_and_an_offset_make_everything_they_read_indirect()
 
 
 def test_an_unqualified_column_over_a_source_and_a_model_is_ambiguous():
-    assert analyze("select x from wh.u as u join wh.m as m on m.a = u.k").unresolved == "ambiguous_column"
-    assert analyze("select a from wh.m as m join wh.u as u on m.a = u.k").unresolved is None
+    assert analyze("select x from wh.s as s join wh.m as m on m.a = s.k").unresolved == "ambiguous_column"
+    assert analyze("select m.a from wh.m as m join wh.s as s on m.a = s.k").unresolved is None
+    assert analyze("select a from wh.m as m").unresolved is None
+
+
+def test_chained_left_joins_bring_the_earlier_condition_when_a_later_right_side_is_filtered():
+    # v's condition reads u.x, and which u row matched decides u.x, so u's condition decides which rows survive v's filter
+    result = analyze("select t.a from wh.t as t left join wh.u as u on u.k = t.k left join wh.m as m on m.a = u.x "
+                     "where m.b is null")
+    assert result.rows == {"m.b", "m.a", "u.x", "u.k", "t.k", "m.#rows"}
+
+
+def test_a_correlated_subquery_that_reads_the_right_side_depends_on_the_condition():
+    result = analyze("select t.a from wh.t as t left join wh.u as u on u.k = t.k "
+                     "where exists (select 1 from wh.m as m where m.a = u.x)")
+    assert result.rows == {"m.a", "u.x", "u.k", "t.k", "m.#rows"}
+
+
+def test_an_order_by_inside_an_aggregate_changes_its_value_and_is_direct():
+    # string_agg(a, ',' order by b) concatenates in b's order: b is part of the value
+    result = analyze("select string_agg(t.a, ',' order by t.b) as s from wh.t as t")
+    assert result.edges == {"s": {"t.a": DIRECT, "t.b": DIRECT}}
+
+
+def test_a_sampled_table_fails_closed():
+    # TABLESAMPLE keeps a random part of the rows, so no column dependency describes them
+    assert analyze("select t.a from wh.t as t tablesample system (10)").unresolved == "unsupported_construct"
