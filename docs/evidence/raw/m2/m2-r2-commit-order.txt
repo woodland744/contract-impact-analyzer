@@ -1,0 +1,18 @@
+# generated at dda6329ababca7f54c9b5d46181de9826864c064 by:
+# git log --diff-filter=A --reverse --format='%h %ad %s' --date=iso-strict -- <path>
+== tests/expected/lineage.json
+337dee4 2026-12-04T01:13:41+00:00 test(m2): hand-written expected lineage and the ten change cases (U4), before any engine code
+== tests/cases/*/expected-impact.json
+337dee4 2026-12-04T01:13:41+00:00 test(m2): hand-written expected lineage and the ten change cases (U4), before any engine code
+== tests/test_lineage_semantics.py
+2d8e378 2026-12-04T01:54:51+00:00 test(m2): semantic expectations for rules the vendored project does not use (they fail until the engine fix)
+== oracle/replay.py
+a94a260 2026-12-04T01:16:01+00:00 test(m2): the isolated replay oracle (U5), before any engine code
+== src/contract_impact/manifest.py
+0808049 2026-12-04T01:17:52+00:00 feat(m2): manifest reader and node graph (U6)
+== src/contract_impact/lineage.py
+6e468fe 2026-12-04T01:24:24+00:00 feat(m2): column lineage engine over the compiled project (U7)
+== src/contract_impact/queries.py
+9d4b87b 2026-12-04T01:25:10+00:00 feat(m2): query files in the lineage (U8)
+== first commit after the semantic tests that changes src/contract_impact/lineage.py
+dda6329 fix(m2): a left join's condition counts when a row clause reads its right side; fail closed on unread clauses

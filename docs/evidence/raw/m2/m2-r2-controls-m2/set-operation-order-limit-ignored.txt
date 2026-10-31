@@ -1,0 +1,20 @@
+F
+=================================== FAILURES ===================================
+_ test_order_by_and_limit_on_a_union_make_the_ordered_columns_row_dependencies _
+
+    def test_order_by_and_limit_on_a_union_make_the_ordered_columns_row_dependencies():
+        result = analyze("select t.a as v from wh.t as t union all select u.k from wh.u as u order by 1 limit 3")
+>       assert result.unresolved is None and result.rows == {"t.a", "u.k"}
+E       AssertionError: assert (None is None and set() == {'t.a', 'u.k'}
+E        +  where None = <contract_impact.lineage.NodeLineage object at 0x75b7551b6090>.unresolved
+E         
+E         Extra items in the right set:
+E         't.a'
+E         'u.k'
+E         Use -v to get more diff)
+
+tests/test_lineage_semantics.py:124: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_lineage_semantics.py::test_order_by_and_limit_on_a_union_make_the_ordered_columns_row_dependencies
+!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+1 failed in 0.09s

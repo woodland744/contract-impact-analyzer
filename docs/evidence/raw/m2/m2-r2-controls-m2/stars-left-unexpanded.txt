@@ -1,0 +1,19 @@
+F
+=================================== FAILURES ===================================
+_____ test_the_engine_equals_the_expected_lineage[model:fct_booking_event] _____
+
+key = 'model:fct_booking_event'
+
+    @pytest.mark.parametrize("key", LINEAGE_KEYS)
+    def test_the_engine_equals_the_expected_lineage(key):
+        result = RESULTS[key]
+>       assert result.unresolved is None, (key, result.unresolved)
+E       AssertionError: ('model:fct_booking_event', 'unexpandable_star')
+E       assert 'unexpandable_star' is None
+E        +  where 'unexpandable_star' = <contract_impact.lineage.NodeLineage object at 0x7c68d9bd3320>.unresolved
+
+tests/test_lineage_expected.py:22: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_lineage_expected.py::test_the_engine_equals_the_expected_lineage[model:fct_booking_event]
+!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+1 failed in 0.32s

@@ -1,0 +1,1 @@
+>       assert analyze(sql).unresolved in {"unsupported_construct", "parse_error", "unknown_relation"}
