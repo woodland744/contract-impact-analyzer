@@ -261,3 +261,104 @@ def test_the_guard_fails_a_node_closed_when_the_walk_skips_a_column_reference(mo
     monkeypatch.setattr(lineage.SelectContext, "visit", skipping_filters)
     result = analyze("select sum(t.a) filter (where t.b = 1) as s from wh.t as t")
     assert result.unresolved == "unsupported_construct" and result.edges == {}
+
+
+# -- the second delta review (fbfa404): references the guard could not see --------------------------------------------
+# LIMIT and OFFSET (and FETCH) decide which rows survive; a subquery in them reads columns the walk never visits. They
+# may be a literal or a parameter, and nothing else.
+
+
+@pytest.mark.parametrize("sql", [
+    "select t.a from wh.t as t order by t.b limit (select count(*) from wh.u as u where u.x = 'x')",
+    "select t.a from wh.t as t order by t.b offset (select count(*) from wh.u as u where u.x = 'x')",
+    "select t.a from wh.t as t order by t.b fetch first (select count(*) from wh.u as u) rows only",
+    "select t.a from wh.t as t union all select u.k from wh.u as u order by 1 limit (select count(*) from wh.u as u where u.x = 'x')",
+])
+def test_a_subquery_in_limit_offset_or_fetch_fails_closed(sql):
+    assert analyze(sql).unresolved == "unsupported_construct"
+
+
+@pytest.mark.parametrize("sql", [
+    "select t.a from wh.t as t order by t.b limit 3",
+    "select t.a from wh.t as t order by t.b limit %(row_limit)s offset %(skip)s",
+    "select t.a from wh.t as t order by t.b offset 2 rows fetch first 3 rows only",
+    "select t.a from wh.t as t order by t.b limit 2 + 1",
+])
+def test_a_literal_or_a_parameter_in_limit_offset_or_fetch_is_read(sql):
+    result = analyze(sql)
+    assert result.unresolved is None and result.rows == {"t.b"}
+
+
+# A whole-row reference (`to_jsonb(t)`, `row_to_json(t)`, `array_agg(t)`) depends on every column of the relation.
+
+
+@pytest.mark.parametrize("sql", [
+    "select to_jsonb(t) as j from wh.t as t",
+    "select row_to_json(t) as j from wh.t as t",
+    "select array_agg(t) as j from wh.t as t",
+    "select t::text as j from wh.t as t",
+])
+def test_a_whole_row_reference_fails_closed(sql):
+    assert analyze(sql).unresolved == "unsupported_construct"
+
+
+def test_a_subquery_nobody_walks_in_any_other_position_fails_closed(monkeypatch):
+    # the guard's own rule: a nested query of a completed scope is walked, or is exempt for a stated reason
+    original = lineage.SelectContext.subquery
+
+    def forgetting(self, node, refs, touched, projection):
+        return None   # the walk "forgets" every subquery it meets
+
+    monkeypatch.setattr(lineage.SelectContext, "subquery", forgetting)
+    result = analyze("select t.a from wh.t as t where t.k in (select u.k from wh.u as u)")
+    monkeypatch.setattr(lineage.SelectContext, "subquery", original)
+    assert result.unresolved == "unsupported_construct"
+
+
+def test_an_unread_left_join_with_a_derived_right_side_is_exempt_as_a_whole():
+    result = analyze("select t.a from wh.t as t left join (select u.x from wh.u as u where u.k = 1) as d on d.x = t.k")
+    assert result.unresolved is None and result.rows == set()
+
+
+def test_an_unused_cte_with_a_subquery_and_an_unused_window_are_exempt():
+    result = analyze("with unused as (select u.x from wh.u as u where u.k in (select m.a from wh.m as m)) "
+                     "select t.a from wh.t as t window w as (partition by t.b)")
+    assert result.unresolved is None and result.rows == set()
+
+
+def test_ordinary_sql_stays_resolved():
+    for sql in ["select t.a, count(*) as n from wh.t as t where t.k = %(k)s group by t.a order by n desc limit 10",
+                "select m.a, m.b from wh.m as m where m.run_id = 'x'",
+                "select * from wh.m as m",
+                "with c as (select * from wh.m as m) select c.a from c",
+                "select t.*, u.x from wh.t as t left join wh.u as u on u.k = t.k",
+                "select coalesce(t.a, 'z') as v, date_trunc('day', t.b::timestamp) as d, t.c::bigint as c from wh.t as t",
+                "select (t.a || t.b) as ab, count(distinct t.c) as n from wh.t as t group by 1 having count(*) > 1"]:
+        assert analyze(sql).unresolved is None, sql
+
+
+# Every kind of syntax node that can name a column, a relation or a row is classified: handled by the walk, inert, or
+# rejected. A sqlglot upgrade that adds one must be classified by a person, never ignored.
+
+import inspect  # noqa: E402
+import re  # noqa: E402
+
+from sqlglot import exp  # noqa: E402
+
+DISCOVER = re.compile(r"Column|Pseudo|Star|Table|Lateral|Unnest|Values|Lambda|Command|Dynamic|Positional|Identifier|Param|Placeholder|"
+                      r"Struct|^Dot$|Bracket|Query|Subquery|^Var$|Columns")
+NOT_SYNTAX_OF_A_SELECT = re.compile(r"Constraint|Property|Alter|Analyze|Swap|Truncate|Rename|Modify|Replace|Policy|Def$|Hint|"
+                                    r"Journal|Rowid|Prefix|Option|Transform|TableSpace|Skip|Watermark|Allowed|InOut|Indexes|"
+                                    r"ColumnPosition|StartsWith|ParameterStyle|CopyParameter|IndexParameters|ParameterizedAgg|"
+                                    r"Starts|QueryBand|Tables$|^Reference$|ObjectAgg|ObjectInsert|ObjectId$|PseudoType|"
+                                    r"StructExtract$|Hint|SwapTable|ToTable")
+
+
+def test_every_reference_bearing_kind_of_sqlglot_is_classified():
+    found = {name for name, cls in inspect.getmembers(exp, inspect.isclass)
+             if issubclass(cls, exp.Expr) and DISCOVER.search(name) and not NOT_SYNTAX_OF_A_SELECT.search(name)}
+    classified = lineage.HANDLED_KINDS | lineage.INERT_KINDS | lineage.REJECTED_KINDS
+    assert found - classified == set(), "classify these sqlglot node kinds in lineage.py"
+    assert not (lineage.HANDLED_KINDS & lineage.INERT_KINDS) and not (lineage.HANDLED_KINDS & lineage.REJECTED_KINDS)
+    assert not (lineage.INERT_KINDS & lineage.REJECTED_KINDS)
+    assert all(hasattr(exp, name) for name in classified)
