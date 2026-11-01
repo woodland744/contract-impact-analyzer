@@ -71,8 +71,11 @@ wrong: a left join's condition and right-side rows were added only to projection
 the right side (an anti-join) dropped them. No vendored expectation changed: none of the 19 models, 5 singular
 tests or 7 queries has such a clause (checked by running `tests/test_lineage_expected.py` after the fix).
 
-- **Order.** `tests/test_lineage_semantics.py` (`2d8e378`) was committed before the fix (15 of 23 failed on `0926600`
-  by design); the fix commit follows it. Its expectations are reasoned from PostgreSQL semantics, written beside each
+- **Order.** `tests/test_lineage_semantics.py` (`2d8e378`) was committed before the fix (15 of its 23 tests failed on
+  `0926600` by design); the fix commit (`dda6329`) follows it. To be exact: two of those 15 failures were errors in the
+  tests, not in the engine (the `INTO` case and the ambiguous-column test, whose "source" had known columns), corrected in
+  `dda6329`, and `dda6329` added four tests (chained left joins, a correlated `EXISTS`, `string_agg ... order by`,
+  `TABLESAMPLE`), so 27 tests accompany the fix, not 23 preceding it. Its expectations are reasoned from PostgreSQL semantics, written beside each
   test; there is no database (plan Q3).
 - **Fixed:** the left-join rule (any row clause that reads a right side adds that join's condition and rows, and a
   condition that reads another left join adds that one too, also through correlated subqueries); named `WINDOW`
@@ -102,3 +105,28 @@ tests or 7 queries has such a clause (checked by running `tests/test_lineage_exp
 | `QUALIFY`, `INTO`, other unread clauses | fail closed by allowlist; tests |
 
 Each fix has a control in `scripts/m2_controls.sh` that removes it and fails at the semantic test's assertion.
+
+## Delta review round (of c61fbc4): the completeness guard
+
+The delta review found a third silent loss of the same class (a column reference the walk never visits, node still
+"resolved"): a correlated reference inside a derived table or CTE within a subquery, and a named window defined from
+another one; plus `GROUP BY ALL`. Patching cases was not enough, so the primary fix is a **structural guard**.
+
+- **What counts as accounted for.** Every `Column` of every walked select or set operation (nested scopes are checked
+  as scopes of their own; named-window definitions are excluded and read when used) and every window-name reference
+  must be in the set of node identities the walk visited, or in an exemption table with a reason. Three exemptions, all
+  semantic (see `docs/supported-sql.md`): a plain `ORDER BY`, the condition of a left join nothing reads, and CTEs and
+  windows nothing uses. Output aliases resolved in `ORDER BY`/`GROUP BY`/`DISTINCT ON` count as visited through their
+  projection. Anything else makes the node `unsupported_construct`.
+- **Fixed properly, not only failed closed** (a few lines each, with semantic tests): correlation now marks the alias
+  as read by every scope between the reference and the scope that defines it, and a window follows its base windows to
+  the end of the chain (an unknown or circular base fails closed). `GROUP BY ALL` and any other unread `GROUP BY`
+  argument fail closed.
+- **Proof.** The guard test (`test_the_guard_fails_a_node_closed_when_the_walk_skips_a_column_reference`) makes the walk
+  skip aggregate `FILTER` clauses and shows the node ends unresolved; the control `completeness-guard-disabled` removes
+  the check and fails at that assertion. The exemption test and its control show valid SQL (plain ORDER BY, an unread left
+  join, an unused CTE or window, a union ORDER BY without LIMIT) is not rejected. The vendored equality tests require
+  zero unresolved nodes among the 19 models, 5 singular tests and 7 queries, and pass: the guard fires on none of them.
+  The reviewer's two probes are covered by `test_a_correlated_reference_inside_a_derived_table_of_a_subquery...` and the
+  CTE form, in the toy schema (same SQL shape), expectations committed in `daf1267` before the change.
+- No hand-written expectation changed.

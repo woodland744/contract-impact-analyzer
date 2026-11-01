@@ -33,6 +33,7 @@ UNSUPPORTED_CONSTRUCT = "unsupported_construct"
 # would be silently ignored, so it makes the node unresolved instead.
 SELECT_ARGS = {"expressions", "from_", "joins", "where", "group", "having", "order", "limit", "offset", "distinct",
                "with_", "windows", "locks"}
+GROUP_ARGS = {"expressions", "rollup", "cube", "grouping_sets"}
 SET_OPERATION_ARGS = {"this", "expression", "distinct", "order", "limit", "offset", "with_"}
 CODES = (PARSE_ERROR, NOT_A_QUERY, UNKNOWN_RELATION, UNEXPANDABLE_STAR, AMBIGUOUS_COLUMN, UNKNOWN_COLUMN,
          UNSUPPORTED_CONSTRUCT)
@@ -94,6 +95,9 @@ class Walker:
         self.pending = {}                   # id(anchor expression) -> provisional Result (recursive CTEs)
         self.iterating = 0
         self.escapes = {}                   # id(scope) -> aliases of enclosing scopes its columns read (correlation)
+        self.visited = set()                # ids of the column and window-name references the walk has read
+        self.exempt = {}                    # id of a reference that cannot matter -> the reason (completeness guard)
+        self.walked = {}                    # id(scope) -> scope, for every select and set operation the walk completed
 
     # -- scopes ---------------------------------------------------------------------------------------------
 
@@ -111,6 +115,7 @@ class Walker:
 
     def walk_set_operation(self, scope):
         check_args(scope.expression, SET_OPERATION_ARGS)
+        self.walked[id(scope)] = scope
         left, right = scope.set_operation_scopes
         names = scope.outer_columns or None
         anchor = id(left.expression)
@@ -150,11 +155,13 @@ class Walker:
         rows |= self.ordered_columns(scope.expression, columns, edges)
         return Result(columns, edges, rows)
 
-    @staticmethod
-    def ordered_columns(expression, columns, edges):
+    def ordered_columns(self, expression, columns, edges):
         """ORDER BY on a set operation decides which rows survive a LIMIT or OFFSET: the ordered output columns."""
         order = expression.args.get("order")
-        if order is None or not (expression.args.get("limit") or expression.args.get("offset")):
+        if order is None:
+            return set()
+        if not (expression.args.get("limit") or expression.args.get("offset")):
+            self.exempt_all(order, "an ORDER BY without LIMIT or OFFSET changes neither values nor rows")
             return set()
         rows = set()
         for item in order.expressions:
@@ -163,10 +170,24 @@ class Walker:
                 name = columns[int(target.this) - 1]
             elif isinstance(target, exp.Column) and not target.table and target.name in edges:
                 name = target.name
+                self.visited.add(id(target))
             else:
                 raise Unresolved(UNSUPPORTED_CONSTRUCT)
             rows |= set(edges[name])
         return rows
+
+    def exempt_all(self, node, reason):
+        """Record that the references below `node` cannot matter, and why (the completeness guard accepts them)."""
+        for item in node.find_all(exp.Column):
+            self.exempt[id(item)] = reason
+
+    def check_complete(self):
+        """A resolved node has read every column reference in its SQL (and followed every window name): one the walk
+        never visited, and that no stated reason exempts, makes the node unresolved instead of silently incomplete."""
+        for scope in self.walked.values():
+            for item in own_references(scope.expression):
+                if id(item) not in self.visited and id(item) not in self.exempt:
+                    raise Unresolved(UNSUPPORTED_CONSTRUCT)
 
     # -- one select -----------------------------------------------------------------------------------------
 
@@ -175,6 +196,7 @@ class Walker:
         if not isinstance(select, exp.Select):
             raise Unresolved(UNSUPPORTED_CONSTRUCT)
         check_args(select, SELECT_ARGS)
+        self.walked[id(scope)] = scope
         context = SelectContext(self, scope)
         context.check_constructs()
         rows = context.row_dependencies()
@@ -187,6 +209,7 @@ class Walker:
                     merge(refs, ref, kind)
             columns.append(name)
             edges[name] = refs
+        context.exempt_what_cannot_matter()
         return Result(columns, edges, rows)
 
     def source_for(self, scope, alias):
@@ -209,6 +232,23 @@ class Walker:
         return Source(result=self.walk(found))
 
 
+def own_references(expression):
+    """The column references and window-name references of one select or set operation itself: not those of the
+    subqueries, derived tables and CTEs below it (each is checked as a scope of its own), and not the definitions of
+    named windows (they are read when a window uses them)."""
+    stack = list(expression.iter_expressions())
+    found = []
+    while stack:
+        node = stack.pop()
+        if isinstance(node, exp.Query):
+            continue
+        if isinstance(node, exp.Column) or (isinstance(node, exp.Window) and node.args.get("alias") is not None):
+            found.append(node)
+        stack.extend(child for child in node.iter_expressions())
+    windows = {id(n) for w in (expression.args.get("windows") or []) for n in w.walk()}
+    return [n for n in found if id(n) not in windows]
+
+
 def check_args(expression, allowed):
     """Unresolved(unsupported_construct) when the expression carries an argument the walk does not read."""
     if any(value and key not in allowed for key, value in expression.args.items()):
@@ -226,6 +266,7 @@ class SelectContext:
         self.left_joins = {}
         self.inner_joins = []
         self.windows = {w.this.name: w for w in self.select.args.get("windows") or []}
+        self.read_left = set()              # left joins whose right side something read
         for join in self.select.args.get("joins") or []:
             alias = join.this.alias_or_name
             side = (join.args.get("side") or "").upper()
@@ -285,6 +326,8 @@ class SelectContext:
                 self.add_rows(rows, node.this)
         group = select.args.get("group")
         if group is not None:
+            if any(value and key not in GROUP_ARGS for key, value in group.args.items()):
+                raise Unresolved(UNSUPPORTED_CONSTRUCT)
             for item in group.expressions:
                 self.add_rows(rows, self.positional(item))
         distinct = select.args.get("distinct")
@@ -307,6 +350,18 @@ class SelectContext:
         for alias in sorted(touched & set(self.left_joins)):
             rows |= set(self.left_side_extras(alias))
 
+    def exempt_what_cannot_matter(self):
+        """References the walk did not read because SQL semantics says they cannot matter, each with its reason."""
+        select, walker = self.select, self.walker
+        order = select.args.get("order")
+        distinct = select.args.get("distinct")
+        if order is not None and not (distinct is not None and distinct.args.get("on") is not None
+                                      or select.args.get("limit") is not None or select.args.get("offset") is not None):
+            walker.exempt_all(order, "an ORDER BY without DISTINCT ON, LIMIT or OFFSET changes neither values nor rows")
+        for alias, join in self.left_joins.items():
+            if alias not in self.read_left and join.args.get("on") is not None:
+                walker.exempt_all(join.args["on"], "nothing reads the right side, so every left row survives unchanged")
+
     def positional(self, item):
         """A GROUP BY or ORDER BY ordinal stands for that projection; an output alias for its expression."""
         if isinstance(item, exp.Literal) and not item.is_string:
@@ -314,6 +369,7 @@ class SelectContext:
         if isinstance(item, exp.Column) and not item.table:
             for projection in self.select.expressions:
                 if projection.alias_or_name == item.name:
+                    self.walker.visited.add(id(item))   # read, as the projection it names
                     return projection
         return item
 
@@ -321,6 +377,7 @@ class SelectContext:
         """For a column or a row clause that reads the right side of a left join: the join condition and that side's own
         row dependencies, and those of any other left join the condition itself reads."""
         join = self.left_joins[alias]
+        self.read_left.add(alias)
         refs = {ref: INDIRECT for ref in self.inherited(alias)}
         if join.args.get("on") is not None:
             found, touched = self.collect(join.args["on"], INDIRECT)
@@ -347,13 +404,8 @@ class SelectContext:
             self.visit(node.args["expression"].this, INDIRECT, refs, touched, projection)
         elif isinstance(node, exp.Window):
             self.visit(node.this, mode, refs, touched, projection)
-            definitions = [node]
-            name = node.args.get("alias")
-            if name is not None:
-                if name.name not in self.windows:
-                    raise Unresolved(UNSUPPORTED_CONSTRUCT)
-                definitions.append(self.windows[name.name])
-            for definition in definitions:
+            self.walker.visited.add(id(node))
+            for definition in self.window_definitions(node):
                 for item in definition.args.get("partition_by") or []:
                     self.visit(item, INDIRECT, refs, touched, projection)
                 order = definition.args.get("order")
@@ -365,6 +417,16 @@ class SelectContext:
         else:
             for child in node.iter_expressions():
                 self.visit(child, mode, refs, touched, projection)
+
+    def window_definitions(self, node, seen=()):
+        """The window itself and every named window it is defined from, to the end of the chain."""
+        found = [node]
+        name = node.args.get("alias")
+        if name is not None:
+            if name.name in seen or name.name not in self.windows:
+                raise Unresolved(UNSUPPORTED_CONSTRUCT)
+            found += self.window_definitions(self.windows[name.name], (*seen, name.name))
+        return found
 
     def subquery(self, node, refs, touched, projection):
         """A subquery (in WHERE, HAVING or a join condition): everything it reads, and its rows, become indirect."""
@@ -388,13 +450,18 @@ class SelectContext:
 
     def column(self, node, mode, refs, touched):
         alias, name = node.table, node.name
+        self.walker.visited.add(id(node))
         if not alias:
             raise Unresolved(AMBIGUOUS_COLUMN)
         source = self.source(alias)
         if alias in self.aliases:
             touched.add(alias)
         else:
-            self.walker.escapes.setdefault(id(self.scope), set()).add(alias)
+            # a correlated reference: every scope between this one and the one that defines the alias reads it
+            current = self.scope
+            while current is not None and alias not in current.sources:
+                self.walker.escapes.setdefault(id(current), set()).add(alias)
+                current = current.parent
         if source.leaf is not None:
             merge(refs, f"{source.leaf}.{name}", mode)
             return
@@ -585,6 +652,7 @@ def analyze_sql(sql, resolve_leaf, names_by_relation):
         scope = build_scope(tree)
         walker = Walker(resolve_leaf)
         result = walker.walk(scope)
+        walker.check_complete()
     except Unresolved as failure:
         names = output_names(statement, names_by_relation) if statement is not None else None
         return NodeLineage(names, {}, set(), relations, failure.code)

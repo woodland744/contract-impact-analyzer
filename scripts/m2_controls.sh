@@ -107,8 +107,8 @@ control chained-left-join-condition-ignored src/contract_impact/lineage.py \
   'assert result.rows == {"m.b", "m.a", "u.x", "u.k", "t.k", "m.#rows"}' "${compose_env[@]}"
 
 control named-window-ignored src/contract_impact/lineage.py \
-  '                definitions.append(self.windows[name.name])' \
-  '                pass' \
+  '            for definition in self.window_definitions(node):' \
+  '            for definition in [node]:' \
   "$SEM::test_a_named_window_makes_its_partition_and_order_indirect_for_the_column_that_uses_it" \
   'assert result.edges["r"] == {"t.c": INDIRECT, "t.k": INDIRECT}' "${compose_env[@]}"
 
@@ -153,6 +153,37 @@ control file-cap-checked-late src/contract_impact/queries.py \
   '            if False:' \
   "tests/test_queries.py::test_the_file_cap_stops_the_walk_instead_of_finishing_it" \
   'with pytest.raises(AnalysisError) as caught:' "${compose_env[@]}"
+
+# The delta review: correlation through nested scopes, inherited windows, GROUP BY ALL and the completeness guard
+control correlation-through-nested-scopes-lost src/contract_impact/lineage.py \
+  '                self.walker.escapes.setdefault(id(current), set()).add(alias)' \
+  '                pass' \
+  "$SEM::test_a_correlated_reference_inside_a_derived_table_of_a_subquery_depends_on_the_left_join" \
+  'assert result.unresolved is None and result.rows == NESTED_ROWS' "${compose_env[@]}"
+
+control inherited-window-not-followed src/contract_impact/lineage.py \
+  '            found += self.window_definitions(self.windows[name.name], (*seen, name.name))' \
+  '            pass' \
+  "$SEM::test_a_named_window_defined_from_another_keeps_the_partition_of_the_base" \
+  'assert result.unresolved is None and result.edges["r"] == {"t.b": INDIRECT, "t.c": INDIRECT}' "${compose_env[@]}"
+
+control group-by-all-accepted src/contract_impact/lineage.py \
+  '            if any(value and key not in GROUP_ARGS for key, value in group.args.items()):' \
+  '            if False:' \
+  "$SEM::test_group_by_all_fails_closed_because_its_keys_are_implicit" \
+  'assert analyze("select t.a, count(*) as n from wh.t as t group by all").unresolved == "unsupported_construct"' "${compose_env[@]}"
+
+control completeness-guard-disabled src/contract_impact/lineage.py \
+  '                if id(item) not in self.visited and id(item) not in self.exempt:' \
+  '                if False:' \
+  "$SEM::test_the_guard_fails_a_node_closed_when_the_walk_skips_a_column_reference" \
+  'assert result.unresolved == "unsupported_construct" and result.edges == {}' "${compose_env[@]}"
+
+control plain-order-by-not-exempt src/contract_impact/lineage.py \
+  '            walker.exempt_all(order, "an ORDER BY without DISTINCT ON, LIMIT or OFFSET changes neither values nor rows")' \
+  '            pass' \
+  "$SEM::test_columns_that_semantics_says_cannot_matter_do_not_make_a_node_unresolved" \
+  'assert result.unresolved is None, sql' "${compose_env[@]}"
 
 # The evidence: a row's status is pinned
 control evidence-row-flipped docs/evidence/m2.md \

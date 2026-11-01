@@ -35,6 +35,24 @@ never read contributes nothing (it stays in the manifest's `depends_on`, which d
 A recursive CTE (`WITH RECURSIVE ... UNION ALL`) is iterated to a fixpoint, because sqlglot binds the self-reference
 to the base branch only.
 
+## The completeness guard
+
+The stated guarantee is: **a resolved node has read every column reference in its SQL.** After the walk of a
+statement, every column reference of every select and set operation the walk completed (not those of subqueries,
+derived tables and CTEs, which are scopes of their own, and not the definitions of named windows, which are read when a
+window uses them) must be one the walk visited, tracked by the identity of the syntax node, or one exempted with a
+reason. Any other makes the node `unsupported_construct` (possibly impacted, and the result incomplete). Window-name
+references are visited the same way and followed through every base window, to the end of the chain. The exemptions,
+each justified by what SQL means:
+
+| Exempt reference | Why it cannot matter |
+|---|---|
+| A plain `ORDER BY` (no `DISTINCT ON`, `LIMIT` or `OFFSET`), on a select or a set operation | changes neither values nor the set of rows |
+| The condition of a left join whose right side nothing reads | every left row survives unchanged |
+| Columns of a CTE nothing reads, and of a named window nothing uses | never evaluated |
+
+An output alias named in `ORDER BY`, `GROUP BY` or `DISTINCT ON` counts as visited when it is resolved to its projection.
+
 ## Outside the subset: reason codes
 
 | Code | Raised when |
@@ -45,7 +63,7 @@ to the base branch only.
 | `unexpandable_star` | a `*` over a relation whose columns are unknown (a source, or a node that could not publish its names) |
 | `ambiguous_column` | an unqualified column that two sources of its select could hold, including a join of a model with a source whose columns are unknown |
 | `unknown_column` | a column that no source of its select holds |
-| `unsupported_construct` | `INTERSECT`, `EXCEPT`, a right join, `LATERAL`, `UNNEST` or `VALUES` in a `FROM`, a sampled or pivoted table, a `USING` that qualification left in place, a subquery in a projection list, and any select or set-operation clause the walk does not read (`QUALIFY`, `INTO`, ...) |
+| `unsupported_construct` | `INTERSECT`, `EXCEPT`, a right join, `LATERAL`, `UNNEST` or `VALUES` in a `FROM`, a sampled or pivoted table, a `USING` that qualification left in place, a subquery in a projection list, any select, set-operation or `GROUP BY` clause the walk does not read (`QUALIFY`, `INTO`, `GROUP BY ALL`, ...), a window defined from an unknown or circular base window, and any column reference the completeness guard finds unread |
 | `not_compiled` | a model or singular test whose manifest entry has no compiled code |
 | `unsupported_node` | a seed, snapshot, analysis or ephemeral model |
 
