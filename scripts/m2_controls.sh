@@ -16,7 +16,7 @@ L=tests/test_lineage.py
 # Projection-only lineage: the scope-level dependencies (WHERE, GROUP BY, joins, ...) are dropped
 control projection-only-lineage src/contract_impact/lineage.py \
   '        rows = context.row_dependencies()' \
-  '        rows = set()' \
+  '        rows = set(); context.row_dependencies()' \
   "$LX::test_the_engine_equals_the_expected_lineage[model:mart_booking_daily]" \
   'assert got["rows"] == sorted(want["rows"])' "${compose_env[@]}"
 
@@ -121,7 +121,7 @@ control set-operation-order-limit-ignored src/contract_impact/lineage.py \
 control unread-clauses-accepted src/contract_impact/lineage.py \
   '    if any(value and key not in allowed for key, value in expression.args.items()):' \
   '    if False:' \
-  "$SEM::test_constructs_the_walk_does_not_read_fail_closed[select t.a from wh.t as t qualify row_number() over (partition by t.b order by t.c) = 1]" \
+  "$SEM::test_constructs_the_walk_does_not_read_fail_closed[select t.a from wh.t as t qualify true]" \
   'assert analyze(sql).unresolved in {"unsupported_construct", "parse_error", "unknown_relation"}' "${compose_env[@]}"
 
 control source-and-model-join-guessed src/contract_impact/lineage.py \

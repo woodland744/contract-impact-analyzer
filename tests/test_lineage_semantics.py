@@ -135,6 +135,7 @@ def test_order_by_and_limit_on_a_union_make_the_ordered_columns_row_dependencies
     "select t.a from wh.t as t union all select u.k from wh.u as u order by t.a limit 1",
     "select t.a from wh.t as t qualify row_number() over (partition by t.b order by t.c) = 1",
     "select t.a into new_table from wh.t as t",
+    "select t.a from wh.t as t qualify true",   # no column in it: only the allowlist can refuse this one
     "select t.a from wh.t as t, lateral (select u.x from wh.u as u where u.k = t.k) as l",
 ])
 def test_constructs_the_walk_does_not_read_fail_closed(sql):
