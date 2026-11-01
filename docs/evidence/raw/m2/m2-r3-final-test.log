@@ -1,0 +1,32 @@
+ Network dc-contract-impact-analyzer-run-test-20261204t023427z-ef5c7a_default  Creating
+ Network dc-contract-impact-analyzer-run-test-20261204t023427z-ef5c7a_default  Created
+============================= test session starts ==============================
+platform linux -- Python 3.12.15, pytest-9.1.1, pluggy-1.7.0
+rootdir: /workspace
+configfile: pyproject.toml
+testpaths: tests
+collected 431 items
+
+tests/infra/test_check_compose.py ...................................... [  8%]
+........................................................................ [ 25%]
+..................................                                       [ 33%]
+tests/infra/test_evidence.py .........................                   [ 39%]
+tests/infra/test_oracle_hardening.py .......                             [ 40%]
+tests/test_binding_fixture.py ......                                     [ 42%]
+tests/test_evidence_m1.py ...                                            [ 42%]
+tests/test_evidence_m2.py ..                                             [ 43%]
+tests/test_expectations_shape.py ....................................... [ 52%]
+..                                                                       [ 52%]
+tests/test_fixtures.py ......                                            [ 54%]
+tests/test_lineage.py .......................................            [ 63%]
+tests/test_lineage_expected.py ..........................                [ 69%]
+tests/test_lineage_semantics.py ...................................      [ 77%]
+tests/test_manifest.py ........................                          [ 83%]
+tests/test_manifest_fixture.py ...............                           [ 86%]
+tests/test_no_line_splitting.py .......................                  [ 91%]
+tests/test_queries.py ...........                                        [ 94%]
+tests/test_replay.py ..........                                          [ 96%]
+tests/test_text_hygiene.py ...                                           [ 97%]
+tests/test_toolkit_pin.py ...........                                    [100%]
+
+============================= 431 passed in 30.46s =============================
