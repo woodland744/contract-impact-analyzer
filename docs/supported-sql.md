@@ -38,20 +38,35 @@ to the base branch only.
 ## The completeness guard
 
 The stated guarantee is: **a resolved node has read every column reference in its SQL.** After the walk of a
-statement, every column reference of every select and set operation the walk completed (not those of subqueries,
-derived tables and CTEs, which are scopes of their own, and not the definitions of named windows, which are read when a
-window uses them) must be one the walk visited, tracked by the identity of the syntax node, or one exempted with a
-reason. Any other makes the node `unsupported_construct` (possibly impacted, and the result incomplete). Window-name
-references are visited the same way and followed through every base window, to the end of the chain. The exemptions,
-each justified by what SQL means:
+statement, for every select and set operation the walk completed:
 
-| Exempt reference | Why it cannot matter |
+- every column reference and window-name reference of it (not those of nested queries, and not the definitions of named
+  windows, which are read when a window uses them) must have been visited, tracked by the identity of the syntax node,
+  or be exempt for a stated reason;
+- every nested query (subquery in any position, derived table, CTE) must have been walked, or be exempt;
+- every node kind that can name a column, a relation or a row is **classified**: handled by the walk (`Column`, `Dot`,
+  `Bracket`, `Struct`, `Star` as the argument of `count`, `Subquery`, `Table`, `Unnest`, ...), inert (identifiers, variables,
+  parameters, placeholders, type parameters), or rejected, which makes the node `unsupported_construct`:
+  whole-row references (`to_jsonb(t)`, `row_to_json(t)`, `t::text`), pseudocolumns, positional columns, lateral, values,
+  lambdas, commands, table functions and sampled tables. `tests/test_lineage_semantics.py` fails when sqlglot has a
+  reference-bearing node kind that is in none of the three lists, so an upgrade cannot add one silently.
+
+`LIMIT`, `OFFSET` and `FETCH` may hold a literal, a parameter or arithmetic on them; a subquery or a column in them
+makes the node unresolved. The exemptions:
+
+| Exempt reference | Why |
 |---|---|
 | A plain `ORDER BY` (no `DISTINCT ON`, `LIMIT` or `OFFSET`), on a select or a set operation | changes neither values nor the set of rows |
-| The condition of a left join whose right side nothing reads | every left row survives unchanged |
-| Columns of a CTE nothing reads, and of a named window nothing uses | never evaluated |
+| The condition and the source of a left join whose right side nothing reads | **assumes at most one right-side match per left row** (plan KTD12: row multiplication is not modelled); an open question for the user, not a certainty |
+| A CTE nothing reads, and a named window nothing uses | never evaluated |
 
 An output alias named in `ORDER BY`, `GROUP BY` or `DISTINCT ON` counts as visited when it is resolved to its projection.
+
+### Known limits
+
+- The order of a derived table or CTE is not tracked: `select ... from (select ... order by y) d limit 5` and
+  `array_agg(d.x)` over such a table drop `y` (SQL leaves that order unspecified, PostgreSQL in practice keeps it).
+- Row multiplication by a left join with several matches is not modelled (above).
 
 ## Outside the subset: reason codes
 

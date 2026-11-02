@@ -362,3 +362,9 @@ def test_every_reference_bearing_kind_of_sqlglot_is_classified():
     assert not (lineage.HANDLED_KINDS & lineage.INERT_KINDS) and not (lineage.HANDLED_KINDS & lineage.REJECTED_KINDS)
     assert not (lineage.INERT_KINDS & lineage.REJECTED_KINDS)
     assert all(hasattr(exp, name) for name in classified)
+
+
+def test_a_subquery_in_limit_fails_closed_by_itself_even_without_the_guard(monkeypatch):
+    monkeypatch.setattr(lineage.Walker, "check_complete", lambda self: None)
+    result = analyze("select t.a from wh.t as t order by t.b limit (select count(*) from wh.u as u)")
+    assert result.unresolved == "unsupported_construct"

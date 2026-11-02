@@ -31,6 +31,15 @@ UNKNOWN_COLUMN = "unknown_column"
 UNSUPPORTED_CONSTRUCT = "unsupported_construct"
 # The arguments of a select and of a set operation the walk reads; any other non-empty argument (QUALIFY, INTO, ...)
 # would be silently ignored, so it makes the node unresolved instead.
+# Every kind of syntax node that can name a column, a relation or a row is classified (tests/test_lineage_semantics.py
+# checks that sqlglot has none unclassified): handled by the walk, inert (names and parameters, no reference), or rejected
+# (the walk does not understand it, so a node holding one is unresolved).
+HANDLED_KINDS = {"Column", "Dot", "Bracket", "Struct", "Star", "Subquery", "SubqueryPredicate", "DerivedTable", "Query", "Table",
+                 "Unnest"}
+INERT_KINDS = {"Identifier", "Var", "TableAlias", "Placeholder", "Parameter", "SessionParameter", "DataTypeParam", "WeekStart"}
+REJECTED_KINDS = {"TableColumn", "Pseudocolumn", "PositionalColumn", "Columns", "DynamicIdentifier", "ObjectIdentifier",
+                  "TableArgument", "TableFromRows", "TableSample", "Lateral", "Values", "Lambda", "Command", "StarMap",
+                  "GenerateTable", "JSONTable", "XMLTable", "UnpivotColumns"}
 SELECT_ARGS = {"expressions", "from_", "joins", "where", "group", "having", "order", "limit", "offset", "distinct",
                "with_", "windows", "locks"}
 GROUP_ARGS = {"expressions", "rollup", "cube", "grouping_sets"}
@@ -115,6 +124,7 @@ class Walker:
 
     def walk_set_operation(self, scope):
         check_args(scope.expression, SET_OPERATION_ARGS)
+        check_limits(scope.expression)
         self.walked[id(scope)] = scope
         left, right = scope.set_operation_scopes
         names = scope.outer_columns or None
@@ -178,15 +188,22 @@ class Walker:
 
     def exempt_all(self, node, reason):
         """Record that the references below `node` cannot matter, and why (the completeness guard accepts them)."""
-        for item in node.find_all(exp.Column):
-            self.exempt[id(item)] = reason
+        for item in node.walk():
+            if isinstance(item, (exp.Column, exp.Window, exp.Query)):
+                self.exempt[id(item)] = reason
 
     def check_complete(self):
         """A resolved node has read every column reference in its SQL (and followed every window name): one the walk
         never visited, and that no stated reason exempts, makes the node unresolved instead of silently incomplete."""
+        walked = {id(scope.expression) for scope in self.walked.values()}
         for scope in self.walked.values():
-            for item in own_references(scope.expression):
+            references, queries = own_nodes(scope.expression)
+            for item in references:
                 if id(item) not in self.visited and id(item) not in self.exempt:
+                    raise Unresolved(UNSUPPORTED_CONSTRUCT)
+            for query in queries:
+                inner = query.this if isinstance(query, exp.Subquery) else query
+                if not ({id(query), id(inner)} & (walked | set(self.exempt))) and not isinstance(query.parent, exp.CTE):
                     raise Unresolved(UNSUPPORTED_CONSTRUCT)
 
     # -- one select -----------------------------------------------------------------------------------------
@@ -196,6 +213,7 @@ class Walker:
         if not isinstance(select, exp.Select):
             raise Unresolved(UNSUPPORTED_CONSTRUCT)
         check_args(select, SELECT_ARGS)
+        check_limits(select)
         self.walked[id(scope)] = scope
         context = SelectContext(self, scope)
         context.check_constructs()
@@ -232,21 +250,36 @@ class Walker:
         return Source(result=self.walk(found))
 
 
-def own_references(expression):
-    """The column references and window-name references of one select or set operation itself: not those of the
-    subqueries, derived tables and CTEs below it (each is checked as a scope of its own), and not the definitions of
-    named windows (they are read when a window uses them)."""
+def own_nodes(expression):
+    """(references, nested queries) of one select or set operation itself. References are its column references and
+    window-name references; a reference of a kind the walk does not understand raises Unresolved. Nested queries
+    (subqueries, derived tables, CTEs) are not entered: each is checked as a scope of its own, and each must have been
+    walked or be exempt. Named-window definitions are excluded; they are read when a window uses them."""
+    in_windows = {id(n) for w in (expression.args.get("windows") or []) for n in w.walk()}
     stack = list(expression.iter_expressions())
-    found = []
+    references, queries = [], []
     while stack:
         node = stack.pop()
-        if isinstance(node, exp.Query):
+        if id(node) in in_windows:
             continue
+        if isinstance(node, exp.Query):
+            queries.append(node)
+            continue
+        kind = type(node).__name__
+        if kind in REJECTED_KINDS or (kind == "Star" and not isinstance(node.parent, (exp.Count, exp.Dot))):
+            raise Unresolved(UNSUPPORTED_CONSTRUCT)
         if isinstance(node, exp.Column) or (isinstance(node, exp.Window) and node.args.get("alias") is not None):
-            found.append(node)
-        stack.extend(child for child in node.iter_expressions())
-    windows = {id(n) for w in (expression.args.get("windows") or []) for n in w.walk()}
-    return [n for n in found if id(n) not in windows]
+            references.append(node)
+        stack.extend(node.iter_expressions())
+    return references, queries
+
+
+def check_limits(expression):
+    """LIMIT, OFFSET and FETCH decide which rows survive: only a literal, a parameter or arithmetic on them is read."""
+    for key in ("limit", "offset"):
+        node = expression.args.get(key)
+        if node is not None and any(isinstance(n, (exp.Column, exp.Query)) for n in node.walk()):
+            raise Unresolved(UNSUPPORTED_CONSTRUCT)
 
 
 def check_args(expression, allowed):
@@ -360,7 +393,8 @@ class SelectContext:
             walker.exempt_all(order, "an ORDER BY without DISTINCT ON, LIMIT or OFFSET changes neither values nor rows")
         for alias, join in self.left_joins.items():
             if alias not in self.read_left and join.args.get("on") is not None:
-                walker.exempt_all(join.args["on"], "nothing reads the right side, so every left row survives unchanged")
+                walker.exempt_all(join.args["on"], "nothing reads the right side (at most one match per left row is assumed)")
+                walker.exempt_all(join.this, "nothing reads the right side")
 
     def positional(self, item):
         """A GROUP BY or ORDER BY ordinal stands for that projection; an output alias for its expression."""

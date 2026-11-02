@@ -130,3 +130,36 @@ another one; plus `GROUP BY ALL`. Patching cases was not enough, so the primary 
   The reviewer's two probes are covered by `test_a_correlated_reference_inside_a_derived_table_of_a_subquery...` and the
   CTE form, in the toy schema (same SQL shape), expectations committed in `daf1267` before the change.
 - No hand-written expectation changed.
+
+## Second delta review round (of fbfa404): the guard over node kinds, queries and limits
+
+Two blind spots of the guard: it counted only `exp.Column`, and it checked only scopes the walk had walked. A subquery in
+`LIMIT`/`OFFSET`/`FETCH` was never walked, and a whole-row reference (`to_jsonb(b)`; sqlglot turns the bare relation
+name into `TableColumn` once qualified) is not a `Column`. Both came out resolved with a dependency missing.
+
+- **The guard is now defined over node kinds** (`HANDLED_KINDS`, `INERT_KINDS`, `REJECTED_KINDS` in `lineage.py`,
+  described in `docs/supported-sql.md`): a completed scope may contain only classified reference-bearing kinds. Rejected
+  kinds (whole-row references, pseudocolumns, positional columns, lateral, values, lambdas, commands, table functions,
+  sampled tables) make the node `unsupported_construct`. A test lists every reference-bearing kind sqlglot defines (by
+  name pattern, DDL-only kinds excluded) and fails when one is in none of the three sets, so a sqlglot upgrade cannot add
+  one unnoticed. The sets are an allowlist of what the walk understands for the kinds that bear references; they are not a
+  list of every sqlglot class (several hundred, nearly all of them inert operators and functions whose arguments the
+  generic traversal reads).
+- **Nested queries:** every query nested in a completed scope's own tree (subquery in any position, derived table, CTE)
+  must have been walked, or be exempt (an unread CTE; the source of an unread left join; anything inside an exempt
+  subtree). A scope the walk never visits can no longer hide a column.
+- **LIMIT, OFFSET, FETCH:** fixed both ways: the guard sees the unwalked subquery, and `check_limits` rejects a column or
+  a subquery there explicitly (a test shows it holds without the guard).
+- **Forms checked for the guard and found right or now fail closed:** `Dot` and `Bracket` chains and composite field access
+  (traversed), `count(*)` (inert star), qualified and unqualified stars (expanded before the walk, otherwise
+  `unexpandable_star`), pseudocolumns, `Anonymous` functions (arguments traversed), placeholders and parameters (inert),
+  subqueries in every argument position (walked or the node is unresolved), whole-row `::text` casts and `array_agg(t)`
+  (rejected).
+- **A derived table's plain `ORDER BY`** feeding an outer `LIMIT` or an order-sensitive aggregate is not tracked: SQL leaves
+  that order unspecified, so it is recorded as a limit in `docs/supported-sql.md` rather than failed closed.
+- **Controls** (m2): one for each exemption (plain ORDER BY, unread left join and its source, unused window, unused CTE),
+  for the node-kind classification, the rejected kinds, the unwalked-query check and the LIMIT check.
+- **Open (user decision, not made here):** the exemption of an unread left join, and the fact that a read left join's
+  condition reaches only the right-side columns, assume at most one right-side match per left row (plan KTD12). Row
+  multiplication is not modelled. The docs and the exemption reason now say so; the behaviour and the vendored
+  expectations are unchanged until the decision is made.

@@ -185,6 +185,55 @@ control plain-order-by-not-exempt src/contract_impact/lineage.py \
   "$SEM::test_columns_that_semantics_says_cannot_matter_do_not_make_a_node_unresolved" \
   'assert result.unresolved is None, sql' "${compose_env[@]}"
 
+# The second delta review: LIMIT subqueries, whole-row references, unwalked queries, the classification, the exemptions
+control limit-subquery-accepted src/contract_impact/lineage.py \
+  '        if node is not None and any(isinstance(n, (exp.Column, exp.Query)) for n in node.walk()):' \
+  '        if False:' \
+  "$SEM::test_a_subquery_in_limit_fails_closed_by_itself_even_without_the_guard" \
+  'assert result.unresolved == "unsupported_construct"' "${compose_env[@]}"
+
+control whole-row-reference-accepted src/contract_impact/lineage.py \
+  '        if kind in REJECTED_KINDS or' \
+  '        if False or' \
+  "$SEM::test_a_whole_row_reference_fails_closed[select to_jsonb(t) as j from wh.t as t]" \
+  'assert analyze(sql).unresolved == "unsupported_construct"' "${compose_env[@]}"
+
+control unwalked-query-not-checked src/contract_impact/lineage.py \
+  '            for query in queries:' \
+  '            for query in []:' \
+  "$SEM::test_a_subquery_nobody_walks_in_any_other_position_fails_closed" \
+  'assert result.unresolved == "unsupported_construct"' "${compose_env[@]}"
+
+control node-kind-unclassified src/contract_impact/lineage.py \
+  '"TableSample", "Lateral", "Values"' \
+  '"TableSample", "Values"' \
+  "$SEM::test_every_reference_bearing_kind_of_sqlglot_is_classified" \
+  'assert found - classified == set(), "classify these sqlglot node kinds in lineage.py"' "${compose_env[@]}"
+
+control unread-left-join-not-exempt src/contract_impact/lineage.py \
+  '                walker.exempt_all(join.args["on"], "nothing reads the right side (at most one match per left row is assumed)")' \
+  '                pass' \
+  "$SEM::test_columns_that_semantics_says_cannot_matter_do_not_make_a_node_unresolved" \
+  'assert result.unresolved is None, sql' "${compose_env[@]}"
+
+control unread-left-join-source-not-exempt src/contract_impact/lineage.py \
+  '                walker.exempt_all(join.this, "nothing reads the right side")' \
+  '                pass' \
+  "$SEM::test_an_unread_left_join_with_a_derived_right_side_is_exempt_as_a_whole" \
+  'assert result.unresolved is None and result.rows == set()' "${compose_env[@]}"
+
+control unused-window-not-exempt src/contract_impact/lineage.py \
+  '    in_windows = {id(n) for w in (expression.args.get("windows") or []) for n in w.walk()}' \
+  '    in_windows = set()' \
+  "$SEM::test_columns_that_semantics_says_cannot_matter_do_not_make_a_node_unresolved" \
+  'assert result.unresolved is None, sql' "${compose_env[@]}"
+
+control unused-cte-not-exempt src/contract_impact/lineage.py \
+  '                if not ({id(query), id(inner)} & (walked | set(self.exempt))) and not isinstance(query.parent, exp.CTE):' \
+  '                if not ({id(query), id(inner)} & (walked | set(self.exempt))):' \
+  "$SEM::test_an_unused_cte_with_a_subquery_and_an_unused_window_are_exempt" \
+  'assert result.unresolved is None and result.rows == set()' "${compose_env[@]}"
+
 # The evidence: a row's status is pinned
 control evidence-row-flipped docs/evidence/m2.md \
   '| 3 | The oracle container passes its content walk, mount table and replay as composed | **passed** |' \
