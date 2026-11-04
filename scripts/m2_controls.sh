@@ -131,8 +131,8 @@ control source-and-model-join-guessed src/contract_impact/lineage.py \
   'assert analyze("select x from wh.s as s join wh.m as m on m.a = s.k").unresolved == "ambiguous_column"' "${compose_env[@]}"
 
 control sampled-table-accepted src/contract_impact/lineage.py \
-  '        if any(part.args.get("sample") or part.args.get("pivots") for part in parts):' \
-  '        if False:' \
+  '"TableArgument", "TableFromRows", "TableSample",' \
+  '"TableArgument", "TableFromRows",' \
   "$SEM::test_a_sampled_table_fails_closed" \
   'assert analyze("select t.a from wh.t as t tablesample system (10)").unresolved == "unsupported_construct"' "${compose_env[@]}"
 

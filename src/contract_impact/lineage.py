@@ -324,7 +324,7 @@ class SelectContext:
         parts += [join.this for join in select.args.get("joins") or []]
         if not all(isinstance(part, (exp.Table, exp.Subquery)) for part in parts):
             raise Unresolved(UNSUPPORTED_CONSTRUCT)
-        if any(part.args.get("sample") or part.args.get("pivots") for part in parts):
+        if any(part.args.get("pivots") for part in parts):
             raise Unresolved(UNSUPPORTED_CONSTRUCT)
         for join in select.args.get("joins") or []:
             if join.args.get("using") is not None:
