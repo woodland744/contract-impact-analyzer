@@ -40,9 +40,20 @@ def test_the_full_engine_output_including_the_queries_equals_the_expectations_in
     for key in expected_nodes:
         got, want = everything[key].compact(), EXPECTED[key]
         assert (got["columns"], got["rows"]) == (want["columns"], sorted(want["rows"])), key
+        assert got["assumptions"] == want["assumptions"], key
         assert {c: sorted(e) for c, e in got["edges"].items()} == {c: sorted(e) for c, e in want["edges"].items()}, key
     attached = {k: n["attached"] for k, n in EXPECTED.items() if "attached" in n}
     assert len(attached) == 8
     for key, target in attached.items():
         model, column = target.split(".")
         assert column in everything[f"model:{model}"].columns, key
+
+
+def test_the_assumptions_over_the_vendored_project_are_exactly_the_expected_ones_none_of_them_unread():
+    """Two-sided: the engine lists no left join whose right side nothing reads in the vendored project, and the hand-written
+    expectation says the same. (Every left join there has its right side read; the fan-out assumption still applies to
+    those, see docs/decisions/0005.)"""
+    found = {key: result.assumptions for key, result in {**RESULTS}.items() if result.assumptions}
+    expected = {key: node["assumptions"] for key, node in EXPECTED.items() if node.get("assumptions")}
+    assert found == expected == {}
+    assert sum(len(node["assumptions"]) for node in EXPECTED.values() if "assumptions" in node) == 0

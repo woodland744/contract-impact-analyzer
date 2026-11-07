@@ -102,4 +102,5 @@
    "/booked_at=direct,/booking_id=indirect,/booking_version=indirect,/currency=indirect,/event_id=indirect,/property_id=indirect,/status=indirect": ["booked_at"],
    "/booked_at=indirect,/booking_id=indirect,/booking_version=indirect,/currency=indirect,/customer_id=indirect,/event_id=indirect,/property_id=indirect,/status=indirect": ["customer_segment"]}
  },
+ "assumptions": {},
  "possibly_impacted": [], "engine_unresolved": {}}

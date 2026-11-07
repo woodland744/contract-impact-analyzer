@@ -62,7 +62,7 @@ def test_every_node_is_either_a_lineage_node_or_an_attached_generic_test():
         if "attached" in node:
             assert key.startswith("test:") and set(node) == {"depends_on", "attached"}, key
         else:
-            assert set(node) == {"depends_on", "columns", "edges", "rows"}, key
+            assert set(node) == {"depends_on", "columns", "edges", "rows", "assumptions"}, key
             assert set(node["edges"]) == set(node["columns"]) and len(set(node["columns"])) == len(node["columns"]), key
 
 
@@ -177,6 +177,7 @@ def test_the_expected_impact_is_well_formed(name):
     case = case_json(name)
     expected = json.loads((CASES_DIR / name / "expected-impact.json").read_bytes())
     assert expected["expected_version"] == 1 and expected["exit"] in (0, 1, 2)
+    assert set(expected["assumptions"]) <= set(expected["impacted"])
     assert expected["complete"] is (expected["exit"] != 2)
     assert (expected["exit"] == 1) == bool(expected["impacted"])
     for key, groups in expected["impacted"].items():

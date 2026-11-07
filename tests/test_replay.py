@@ -108,3 +108,19 @@ def test_a_cycle_in_depends_on_is_refused():
     nodes = {"model:a": {"depends_on": ["b"]}, "model:b": {"depends_on": ["a"]}}
     with pytest.raises(ValueError):
         replay.topological(nodes)
+
+
+def test_the_replay_reports_the_assumptions_of_the_impacted_nodes_only():
+    lineage = json.loads((EXPECTED / "lineage.json").read_bytes())
+    entry = {"right": "u", "relations": ["u"], "left_keys": ["t.k"], "right_keys": ["u.k"]}
+    lineage["nodes"]["model:fct_booking"]["assumptions"] = [entry]
+    lineage["nodes"]["model:fct_booking_fee"]["assumptions"] = [dict(entry, right="w")]
+    binding = json.loads(BINDING.read_bytes())
+    case = json.loads((CASES / "status-enum-added" / "case.json").read_bytes())
+    result = replay.impact(lineage, binding, case)
+    assert result["assumptions"] == {"model:fct_booking": [entry]}   # fct_booking_fee is not reached by /status
+
+
+def test_a_missing_or_an_extra_assumption_is_reported(tmp_path):
+    problems = planted(tmp_path, change_expected=lambda data: data.update(assumptions={"model:fct_booking": [{"right": "x"}]}))
+    assert problems == ["status-enum-added: assumptions differ"]

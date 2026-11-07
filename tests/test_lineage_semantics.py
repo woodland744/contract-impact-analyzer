@@ -368,3 +368,35 @@ def test_a_subquery_in_limit_fails_closed_by_itself_even_without_the_guard(monke
     monkeypatch.setattr(lineage.Walker, "check_complete", lambda self: None)
     result = analyze("select t.a from wh.t as t order by t.b limit (select count(*) from wh.u as u)")
     assert result.unresolved == "unsupported_construct"
+
+
+# -- the user's decision on fan-out (P2-3): the assumption is stated, never silent ----------------------------------------
+# A left join keeps every left row but repeats it once per right-side match. The analyzer assumes at most one match and
+# lists every left join whose right side nothing reads (nothing else about such a join changes the node), with the
+# relation on the right and the key columns on both sides, so a reader can see where the assumption was used. It changes
+# neither the exit code nor completeness.
+
+
+def test_a_left_join_nothing_reads_is_listed_as_an_assumption_with_its_keys():
+    result = analyze("select count(*) as n from wh.t as t left join wh.u as u on u.k = t.k")
+    assert result.unresolved is None and result.rows == set()
+    assert result.assumptions == [{"right": "u", "relations": ["u"], "left_keys": ["t.k"], "right_keys": ["u.k"]}]
+
+
+def test_a_left_join_whose_right_side_is_read_is_not_listed():
+    assert analyze("select u.x from wh.t as t left join wh.u as u on u.k = t.k").assumptions == []
+    assert analyze("select t.a from wh.t as t left join wh.u as u on u.k = t.k where u.x is null").assumptions == []
+
+
+def test_every_unread_left_join_is_listed_in_a_deterministic_order_including_derived_right_sides():
+    result = analyze("select t.a from wh.t as t left join wh.u as u on u.k = t.k "
+                     "left join (select * from wh.m as m where m.run_id = 'x') as d on d.a = t.b and d.b = t.c")
+    assert result.unresolved is None
+    assert result.assumptions == [
+        {"right": "d", "relations": ["m"], "left_keys": ["t.b", "t.c"], "right_keys": ["m.a", "m.b"]},
+        {"right": "u", "relations": ["u"], "left_keys": ["t.k"], "right_keys": ["u.k"]}]
+
+
+def test_an_assumed_join_does_not_make_the_node_unresolved():
+    result = analyze("select count(*) as n from wh.t as t left join wh.u as u on u.k = t.k")
+    assert result.unresolved is None and result.compact()["assumptions"] == result.assumptions

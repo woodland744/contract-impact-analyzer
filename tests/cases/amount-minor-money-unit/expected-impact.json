@@ -11,4 +11,5 @@
   "query:daily_trend_booking.sql": {"/amount_minor=direct": ["active_booking_value_minor"]},
   "query:detail.sql": {"/amount_minor=direct": ["amount_minor"]}
  },
+ "assumptions": {},
  "possibly_impacted": [], "engine_unresolved": {}}

@@ -15,4 +15,5 @@
   "query:daily_trend_booking.sql": {"/status=indirect": ["date", "bookings", "cancelled_bookings", "active_booking_value_minor"]},
   "query:detail.sql": {"/status=direct": ["status"], "/status=indirect": ["matching", "booking_id", "booking_version", "amount_minor", "currency", "booked_at", "customer_segment", "property_region"]}
  },
+ "assumptions": {},
  "possibly_impacted": [], "engine_unresolved": {}}

@@ -1,4 +1,5 @@
 {"expected_version": 1, "complete": false, "exit": 2, "not_landed": [], "impacted": {},
+ "assumptions": {},
  "possibly_impacted": [
   "model:affected", "model:fct_booking", "model:fct_booking_event", "model:fct_booking_fee",
   "model:mart_booking_daily", "model:mart_fee_daily", "model:published_fct_booking",

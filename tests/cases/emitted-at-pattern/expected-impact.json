@@ -1,2 +1,3 @@
 {"expected_version": 1, "complete": true, "exit": 0, "not_landed": [], "impacted": {},
+ "assumptions": {},
  "possibly_impacted": [], "engine_unresolved": {}}
