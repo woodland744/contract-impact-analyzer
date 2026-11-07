@@ -66,8 +66,8 @@ control unresolved-publishes-no-names src/contract_impact/lineage.py \
 
 # Determinism: a row list in hash order
 control rows-in-hash-order src/contract_impact/lineage.py \
-  '        return {"columns": list(self.columns), "edges": edges, "rows": sorted(self.rows)}' \
-  '        return {"columns": list(self.columns), "edges": edges, "rows": list(self.rows)}' \
+  '        return {"columns": list(self.columns), "edges": edges, "rows": sorted(self.rows), "assumptions": self.assumptions}' \
+  '        return {"columns": list(self.columns), "edges": edges, "rows": list(self.rows), "assumptions": self.assumptions}' \
   "$L::test_the_output_is_identical_under_hash_seeds_0_and_1" \
   'assert outputs[0] == outputs[1] and len(outputs[0]) > 1000' "${compose_env[@]}"
 
@@ -211,7 +211,7 @@ control node-kind-unclassified src/contract_impact/lineage.py \
   'assert found - classified == set(), "classify these sqlglot node kinds in lineage.py"' "${compose_env[@]}"
 
 control unread-left-join-not-exempt src/contract_impact/lineage.py \
-  '                walker.exempt_all(join.args["on"], "nothing reads the right side (at most one match per left row is assumed)")' \
+  '                walker.exempt_all(join.args["on"], "nothing reads the right side; at most one match per left row is assumed and the join is listed")' \
   '                pass' \
   "$SEM::test_columns_that_semantics_says_cannot_matter_do_not_make_a_node_unresolved" \
   'assert result.unresolved is None, sql' "${compose_env[@]}"
