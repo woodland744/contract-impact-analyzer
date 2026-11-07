@@ -57,7 +57,7 @@ makes the node unresolved. The exemptions:
 | Exempt reference | Why |
 |---|---|
 | A plain `ORDER BY` (no `DISTINCT ON`, `LIMIT` or `OFFSET`), on a select or a set operation | changes neither values nor the set of rows |
-| The condition and the source of a left join whose right side nothing reads | A left join keeps every left row but **repeats it once per right-side match**. The analyzer assumes at most one match (plan KTD12: row multiplication is not modelled) and **lists every such join in its output**, with the right relation and the key columns of both sides (`assumptions` per node). The assumption changes neither the exit code nor completeness |
+| The condition of a left join whose right side nothing reads (its source is walked to find the keys) | A left join keeps every left row but **repeats it once per right-side match**. The analyzer assumes at most one match (plan KTD12: row multiplication is not modelled) and **lists every such join in its output**, with the right relation and the key columns of both sides (`assumptions` per node). The assumption changes neither the exit code nor completeness |
 | A CTE nothing reads, and a named window nothing uses | never evaluated |
 
 An output alias named in `ORDER BY`, `GROUP BY` or `DISTINCT ON` counts as visited when it is resolved to its projection.

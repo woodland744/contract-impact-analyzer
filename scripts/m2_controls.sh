@@ -216,12 +216,6 @@ control unread-left-join-not-exempt src/contract_impact/lineage.py \
   "$SEM::test_columns_that_semantics_says_cannot_matter_do_not_make_a_node_unresolved" \
   'assert result.unresolved is None, sql' "${compose_env[@]}"
 
-control unread-left-join-source-not-exempt src/contract_impact/lineage.py \
-  '                walker.exempt_all(join.this, "nothing reads the right side")' \
-  '                pass' \
-  "$SEM::test_an_unread_left_join_with_a_derived_right_side_is_exempt_as_a_whole" \
-  'assert result.unresolved is None and result.rows == set()' "${compose_env[@]}"
-
 control unused-window-not-exempt src/contract_impact/lineage.py \
   '    in_windows = {id(n) for w in (expression.args.get("windows") or []) for n in w.walk()}' \
   '    in_windows = set()' \

@@ -429,7 +429,6 @@ class SelectContext:
         for alias, join in self.left_joins.items():
             if alias not in self.read_left and join.args.get("on") is not None:
                 walker.exempt_all(join.args["on"], "nothing reads the right side; at most one match per left row is assumed and the join is listed")
-                walker.exempt_all(join.this, "nothing reads the right side")
 
     def positional(self, item):
         """A GROUP BY or ORDER BY ordinal stands for that projection; an output alias for its expression."""
