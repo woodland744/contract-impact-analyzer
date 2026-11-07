@@ -290,3 +290,18 @@ def test_the_output_is_identical_under_hash_seeds_0_and_1():
         assert done.returncode == 0, done.stderr
         outputs.append(done.stdout)
     assert outputs[0] == outputs[1] and len(outputs[0]) > 1000
+
+
+def test_an_unread_left_join_planted_in_the_vendored_project_is_listed_exactly_once(tmp_path):
+    document = json.loads(FIXTURE.read_bytes())
+    document["nodes"]["model.booking_analytics.fct_booking_event"]["compiled_code"] = (
+        'select l.event_id from "booking"."wh"."stg_ledger" as l left join "booking"."wh"."dim_customer_history" as c '
+        'on c.natural_key = l.customer_id and c.valid_from <= l.booked_at')
+    path = tmp_path / "planted.json"
+    path.write_text(json.dumps(document), "utf-8")
+    results = lineage.analyze_manifest(reader.load_manifest(str(path)))
+    listed = {key: r.assumptions for key, r in results.items() if r.assumptions}
+    assert listed == {"model:fct_booking_event": [{
+        "right": "c", "relations": ["dim_customer_history"], "left_keys": ["stg_ledger.booked_at", "stg_ledger.customer_id"],
+        "right_keys": ["dim_customer_history.natural_key", "dim_customer_history.valid_from"]}]}
+    assert results["model:fct_booking_event"].unresolved is None

@@ -148,10 +148,11 @@ def impact(lineage, binding, case):
             label = ",".join(f"{f}={by_field[f]}" for f in sorted(by_field))
             groups.setdefault(label, []).append(column)
         impacted[key] = {label: sorted(cols) for label, cols in sorted(groups.items())}
+    assumptions = {key: nodes[key]["assumptions"] for key in sorted(impacted) if nodes[key].get("assumptions")}
     complete = not possibly
     exit_code = 2 if not complete else (1 if impacted else 0)
     return {"impacted": impacted, "possibly_impacted": sorted(possibly), "complete": complete, "exit": exit_code,
-            "not_landed": sorted(not_landed)}
+            "not_landed": sorted(not_landed), "assumptions": assumptions}
 
 
 def normal(groups):
@@ -164,6 +165,8 @@ def compare(name, result, expected):
     for key in ("complete", "exit", "not_landed"):
         if result[key] != expected[key]:
             problems.append(f"{name}: {key} differs")
+    if result["assumptions"] != expected["assumptions"]:
+        problems.append(f"{name}: assumptions differ")
     if sorted(result["possibly_impacted"]) != sorted(expected["possibly_impacted"]):
         problems.append(f"{name}: possibly_impacted differs")
     got = {key: normal(groups) for key, groups in result["impacted"].items()}

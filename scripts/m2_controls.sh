@@ -234,6 +234,25 @@ control unused-cte-not-exempt src/contract_impact/lineage.py \
   "$SEM::test_an_unused_cte_with_a_subquery_and_an_unused_window_are_exempt" \
   'assert result.unresolved is None and result.rows == set()' "${compose_env[@]}"
 
+# The fan-out assumption is stated, never silent (user decision)
+control assumption-not-recorded src/contract_impact/lineage.py \
+  '        context.record_assumptions()' \
+  '        pass' \
+  "$SEM::test_a_left_join_nothing_reads_is_listed_as_an_assumption_with_its_keys" \
+  'assert result.assumptions == [{"right": "u", "relations": ["u"], "left_keys": ["t.k"], "right_keys": ["u.k"]}]' "${compose_env[@]}"
+
+control read-join-listed-as-assumed src/contract_impact/lineage.py \
+  '            if alias in self.read_left or on is None:' \
+  '            if on is None:' \
+  "$SEM::test_a_left_join_whose_right_side_is_read_is_not_listed" \
+  'assert analyze("select u.x from wh.t as t left join wh.u as u on u.k = t.k").assumptions == []' "${compose_env[@]}"
+
+control replay-ignores-assumptions oracle/replay.py \
+  '    if result["assumptions"] != expected["assumptions"]:' \
+  '    if False:' \
+  "tests/test_replay.py::test_a_missing_or_an_extra_assumption_is_reported" \
+  'assert problems == ["status-enum-added: assumptions differ"]' "${compose_env[@]}"
+
 # The evidence: a row's status is pinned
 control evidence-row-flipped docs/evidence/m2.md \
   '| 3 | The oracle container passes its content walk, mount table and replay as composed | **passed** |' \

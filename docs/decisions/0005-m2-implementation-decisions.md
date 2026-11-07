@@ -163,3 +163,27 @@ name into `TableColumn` once qualified) is not a `Column`. Both came out resolve
   condition reaches only the right-side columns, assume at most one right-side match per left row (plan KTD12). Row
   multiplication is not modelled. The docs and the exemption reason now say so; the behaviour and the vendored
   expectations are unchanged until the decision is made.
+
+## The fan-out assumption is stated (user decision, 2026-12-04)
+
+Question (P2-3 of the second delta review): a left join keeps every left row but repeats it once per right-side match, and
+the analyzer assumes at most one match (plan KTD12, "row multiplication is not modelled"). Options: state the assumption, or
+model fan-out (which would change vendored expectations). **The user decided: state the assumption**; keep the behaviour, no
+fan-out modelling, no vendored expectation changes, never silently. KTD12 and the plan's Assumptions are unchanged; this
+decision is the reference that qualifies them.
+
+- **Output.** Every node's lineage carries `assumptions`: one entry for each left join whose right side nothing reads, in
+  deterministic order (right alias, relations, keys): `right` (the alias), `relations` (the relations on the right),
+  `left_keys` and `right_keys` (the columns the join condition reads on each side, as references). It changes neither
+  the exit code nor completeness: an assumed join is not unresolved. M3 surfaces it as a report section and a note in the
+  human text (plan U10, added as a user-approved change).
+- **Expectations.** Added by hand before the engine change that emits them (`tests/expected/lineage.json`: an empty
+  `assumptions` list per node; every `expected-impact.json`: an `assumptions` map). Every existing edge, row, column and
+  impact is unchanged. The count over the vendored project is **0**, pinned two-sided: every left join in it (fct_booking's
+  two, fct_booking_fee's two, fee_decision's three and the one in its `reversals` CTE) has its right side read.
+- **The replay checks them too:** the assumptions of the impacted nodes (`tests/test_replay.py`, control
+  `replay-ignores-assumptions`).
+- **Observation for the user (not decided here):** the assumption also holds, silently, for a left join whose right side IS
+  read. The list defined by the decision covers only the unread ones, so the vendored project lists none although those
+  eight joins carry the same assumption. If the report should list them as well, the list needs a `read` flag; that
+  changes only the list, not the lineage.

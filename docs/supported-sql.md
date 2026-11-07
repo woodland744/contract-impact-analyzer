@@ -57,7 +57,7 @@ makes the node unresolved. The exemptions:
 | Exempt reference | Why |
 |---|---|
 | A plain `ORDER BY` (no `DISTINCT ON`, `LIMIT` or `OFFSET`), on a select or a set operation | changes neither values nor the set of rows |
-| The condition and the source of a left join whose right side nothing reads | **assumes at most one right-side match per left row** (plan KTD12: row multiplication is not modelled); an open question for the user, not a certainty |
+| The condition and the source of a left join whose right side nothing reads | A left join keeps every left row but **repeats it once per right-side match**. The analyzer assumes at most one match (plan KTD12: row multiplication is not modelled) and **lists every such join in its output**, with the right relation and the key columns of both sides (`assumptions` per node). The assumption changes neither the exit code nor completeness |
 | A CTE nothing reads, and a named window nothing uses | never evaluated |
 
 An output alias named in `ORDER BY`, `GROUP BY` or `DISTINCT ON` counts as visited when it is resolved to its projection.
@@ -66,7 +66,7 @@ An output alias named in `ORDER BY`, `GROUP BY` or `DISTINCT ON` counts as visit
 
 - The order of a derived table or CTE is not tracked: `select ... from (select ... order by y) d limit 5` and
   `array_agg(d.x)` over such a table drop `y` (SQL leaves that order unspecified, PostgreSQL in practice keeps it).
-- Row multiplication by a left join with several matches is not modelled (above).
+- Row multiplication by a left join with several matches is not modelled. Only a left join whose right side nothing reads is listed as an assumption; the same assumption holds silently for a left join whose right side is read (its condition then reaches only the right-side columns): see decision 0005.
 
 ## Outside the subset: reason codes
 

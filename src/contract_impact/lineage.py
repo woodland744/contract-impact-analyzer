@@ -59,7 +59,8 @@ class Unresolved(Exception):
 class NodeLineage:
     """The result for one node. `columns` is None when even the names are unknown."""
 
-    def __init__(self, columns, edges, rows, relations, unresolved=None):
+    def __init__(self, columns, edges, rows, relations, unresolved=None, assumptions=()):
+        self.assumptions = list(assumptions)  # left joins whose right side nothing reads: at most one match is assumed
         self.columns = columns
         self.edges = edges            # {column: {reference: kind}}
         self.rows = rows              # {reference}
@@ -70,7 +71,7 @@ class NodeLineage:
         """The shape of tests/expected/lineage.json: sorted lists, `~` marking an indirect reference."""
         edges = {c: sorted(("~" if kind == INDIRECT else "") + ref for ref, kind in refs.items())
                  for c, refs in self.edges.items()}
-        return {"columns": list(self.columns), "edges": edges, "rows": sorted(self.rows)}
+        return {"columns": list(self.columns), "edges": edges, "rows": sorted(self.rows), "assumptions": self.assumptions}
 
 
 def merge(target, ref, kind):
@@ -107,6 +108,7 @@ class Walker:
         self.visited = set()                # ids of the column and window-name references the walk has read
         self.exempt = {}                    # id of a reference that cannot matter -> the reason (completeness guard)
         self.walked = {}                    # id(scope) -> scope, for every select and set operation the walk completed
+        self.assumed = {}                   # (id(scope), alias) -> the assumption entry of a left join nothing reads
 
     # -- scopes ---------------------------------------------------------------------------------------------
 
@@ -228,6 +230,7 @@ class Walker:
             columns.append(name)
             edges[name] = refs
         context.exempt_what_cannot_matter()
+        context.record_assumptions()
         return Result(columns, edges, rows)
 
     def source_for(self, scope, alias):
@@ -383,6 +386,38 @@ class SelectContext:
         for alias in sorted(touched & set(self.left_joins)):
             rows |= set(self.left_side_extras(alias))
 
+    def record_assumptions(self):
+        """A left join whose right side nothing reads is not analysed any further: it keeps every left row but repeats
+        it once per right-side match, and at most one match is assumed (row multiplication is not modelled, plan
+        KTD12). The join is listed, with the relation on the right and the key columns on both sides."""
+        for alias, join in self.left_joins.items():
+            on = join.args.get("on")
+            if alias in self.read_left or on is None:
+                continue
+            columns = [c for c in on.find_all(exp.Column) if self.is_own(c, on)]
+            seen = {id(c) for c in columns} & self.walker.visited
+            keys = {"left": set(), "right": set()}
+            for column in columns:
+                refs, _ = self.collect(column, INDIRECT)
+                keys["right" if column.table == alias else "left"].update(refs)
+            for column in columns:       # computing the keys is not reading the join: the guard's exemption stands
+                if id(column) not in seen:
+                    self.walker.visited.discard(id(column))
+            right = sorted(keys["right"])
+            self.walker.assumed[(id(self.scope), alias)] = {
+                "right": alias, "relations": sorted({ref.rsplit(".", 1)[0] for ref in right}),
+                "left_keys": sorted(keys["left"]), "right_keys": right}
+
+    @staticmethod
+    def is_own(column, root):
+        """Whether the column belongs to `root` itself rather than to a query nested in it."""
+        node = column.parent
+        while node is not None and node is not root:
+            if isinstance(node, exp.Query):
+                return False
+            node = node.parent
+        return True
+
     def exempt_what_cannot_matter(self):
         """References the walk did not read because SQL semantics says they cannot matter, each with its reason."""
         select, walker = self.select, self.walker
@@ -393,7 +428,7 @@ class SelectContext:
             walker.exempt_all(order, "an ORDER BY without DISTINCT ON, LIMIT or OFFSET changes neither values nor rows")
         for alias, join in self.left_joins.items():
             if alias not in self.read_left and join.args.get("on") is not None:
-                walker.exempt_all(join.args["on"], "nothing reads the right side (at most one match per left row is assumed)")
+                walker.exempt_all(join.args["on"], "nothing reads the right side; at most one match per left row is assumed and the join is listed")
                 walker.exempt_all(join.this, "nothing reads the right side")
 
     def positional(self, item):
@@ -687,6 +722,7 @@ def analyze_sql(sql, resolve_leaf, names_by_relation):
         walker = Walker(resolve_leaf)
         result = walker.walk(scope)
         walker.check_complete()
+        assumptions = sorted(walker.assumed.values(), key=lambda e: (e["right"], e["relations"], e["left_keys"], e["right_keys"]))
     except Unresolved as failure:
         names = output_names(statement, names_by_relation) if statement is not None else None
         return NodeLineage(names, {}, set(), relations, failure.code)
@@ -694,7 +730,7 @@ def analyze_sql(sql, resolve_leaf, names_by_relation):
         return NodeLineage(None, {}, set(), relations, PARSE_ERROR)
     except Exception:  # noqa: BLE001 - nothing the parser or the optimizer says is kept
         return NodeLineage(None, {}, set(), relations, PARSE_ERROR)
-    return NodeLineage(result.columns, result.edges, result.rows, relations)
+    return NodeLineage(result.columns, result.edges, result.rows, relations, assumptions=assumptions)
 
 
 def make_resolver(manifest):
