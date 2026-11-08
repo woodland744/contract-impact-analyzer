@@ -1,0 +1,1 @@
+>       assert result.edges["r"] == {"t.c": INDIRECT, "t.k": INDIRECT}
