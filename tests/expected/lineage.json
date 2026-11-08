@@ -106,7 +106,9 @@
                             "~stg_ledger.booked_at", "~stg_ledger.property_id"]
       },
       "rows": ["stg_ledger.#rows", "stg_ledger.booking_id", "stg_ledger.booking_version", "stg_ledger.run_id"],
-      "assumptions": []
+      "assumptions": [
+        {"right": "c", "read": true, "relations": ["dim_customer_history"], "left_keys": ["stg_ledger.booked_at", "stg_ledger.customer_id"], "right_keys": ["dim_customer_history.natural_key", "dim_customer_history.valid_from", "dim_customer_history.valid_to"]},
+        {"right": "p", "read": true, "relations": ["dim_property_history"], "left_keys": ["stg_ledger.booked_at", "stg_ledger.property_id"], "right_keys": ["dim_property_history.natural_key", "dim_property_history.valid_from", "dim_property_history.valid_to"]}]
     },
     "model:fct_booking_event": {
       "depends_on": ["stg_ledger"],
@@ -157,7 +159,9 @@
                              "~fee_decision.booking_id"]
       },
       "rows": ["fee_decision.#rows", "fee_decision.decision", "fee_decision.run_id"],
-      "assumptions": []
+      "assumptions": [
+        {"right": "b", "read": true, "relations": ["fct_booking"], "left_keys": ["fee_decision.booking_id"], "right_keys": ["fct_booking.booking_id"]},
+        {"right": "p", "read": true, "relations": ["dim_property_history"], "left_keys": ["fee_decision.effective_at", "fee_decision.property_id"], "right_keys": ["dim_property_history.natural_key", "dim_property_history.valid_from", "dim_property_history.valid_to"]}]
     },
     "model:fee_decision": {
       "depends_on": ["stg_fee_entry"],
@@ -185,7 +189,11 @@
                    "~stg_fee_entry.run_id"]
       },
       "rows": ["stg_fee_entry.#rows", "stg_fee_entry.run_id"],
-      "assumptions": []
+      "assumptions": [
+        {"right": "k", "read": true, "relations": ["stg_fee_entry"], "left_keys": ["stg_fee_entry.load_seq"], "right_keys": ["stg_fee_entry.load_seq"]},
+        {"right": "p", "read": true, "relations": ["stg_fee_entry"], "left_keys": ["stg_fee_entry.reversed_entry_id"], "right_keys": ["stg_fee_entry.fee_entry_id"]},
+        {"right": "rv", "read": true, "relations": ["stg_fee_entry"], "left_keys": ["stg_fee_entry.load_seq"], "right_keys": ["stg_fee_entry.load_seq"]},
+        {"right": "run", "read": true, "relations": ["stg_fee_entry"], "left_keys": ["stg_fee_entry.load_seq"], "right_keys": ["stg_fee_entry.load_seq"]}]
     },
     "model:fee_rejection": {
       "depends_on": ["fee_decision"],

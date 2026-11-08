@@ -112,7 +112,7 @@ def test_a_cycle_in_depends_on_is_refused():
 
 def test_the_replay_reports_the_assumptions_of_the_impacted_nodes_only():
     lineage = json.loads((EXPECTED / "lineage.json").read_bytes())
-    entry = {"right": "u", "relations": ["u"], "left_keys": ["t.k"], "right_keys": ["u.k"]}
+    entry = {"right": "u", "read": True, "relations": ["u"], "left_keys": ["t.k"], "right_keys": ["u.k"]}
     lineage["nodes"]["model:fct_booking"]["assumptions"] = [entry]
     lineage["nodes"]["model:fct_booking_fee"]["assumptions"] = [dict(entry, right="w")]
     binding = json.loads(BINDING.read_bytes())

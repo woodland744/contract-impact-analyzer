@@ -49,11 +49,13 @@ def test_the_full_engine_output_including_the_queries_equals_the_expectations_in
         assert column in everything[f"model:{model}"].columns, key
 
 
-def test_the_assumptions_over_the_vendored_project_are_exactly_the_expected_ones_none_of_them_unread():
-    """Two-sided: the engine lists no left join whose right side nothing reads in the vendored project, and the hand-written
-    expectation says the same. (Every left join there has its right side read; the fan-out assumption still applies to
-    those, see docs/decisions/0005.)"""
-    found = {key: result.assumptions for key, result in {**RESULTS}.items() if result.assumptions}
+def test_the_assumptions_over_the_vendored_project_are_exactly_the_expected_eight():
+    """Two-sided: the engine lists the same left joins as the hand-written expectation, which names them by reading the SQL
+    (none of them has its right side in a row clause, so each carries the at-most-one-match assumption)."""
+    found = {key: result.assumptions for key, result in RESULTS.items() if result.assumptions}
     expected = {key: node["assumptions"] for key, node in EXPECTED.items() if node.get("assumptions")}
-    assert found == expected == {}
-    assert sum(len(node["assumptions"]) for node in EXPECTED.values() if "assumptions" in node) == 0
+    assert found == expected
+    assert {key: [(e["right"], e["read"]) for e in entries] for key, entries in found.items()} == {
+        "model:fct_booking": [("c", True), ("p", True)], "model:fct_booking_fee": [("b", True), ("p", True)],
+        "model:fee_decision": [("k", True), ("p", True), ("rv", True), ("run", True)]}
+    assert sum(len(entries) for entries in found.values()) == 8

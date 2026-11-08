@@ -371,30 +371,55 @@ def test_a_subquery_in_limit_fails_closed_by_itself_even_without_the_guard(monke
 
 
 # -- the user's decision on fan-out (P2-3): the assumption is stated, never silent ----------------------------------------
-# A left join keeps every left row but repeats it once per right-side match. The analyzer assumes at most one match and
-# lists every left join whose right side nothing reads (nothing else about such a join changes the node), with the
-# relation on the right and the key columns on both sides, so a reader can see where the assumption was used. It changes
-# neither the exit code nor completeness.
+# A left join keeps every left row but repeats it once per right-side match. The analyzer assumes at most one match, so
+# it takes the node's row set not to depend on the join, and it lists every left join where that assumption was made: the
+# join's condition and the right side's rows are not row dependencies of the node (they are attached only to the projection
+# columns that read the right side, or to nothing). Each entry has the right alias, whether a projection reads the right
+# side (`read`), the relations on the right and the key columns of both sides. A join whose condition IS a row dependency
+# (a WHERE, GROUP BY, HAVING, DISTINCT, ORDER BY with LIMIT, a later ON or a subquery reads the right side) is not listed:
+# nothing is assumed there. It changes neither the exit code nor completeness.
 
 
-def test_a_left_join_nothing_reads_is_listed_as_an_assumption_with_its_keys():
+def entry(right, read, relations, left, rights):
+    return {"right": right, "read": read, "relations": relations, "left_keys": left, "right_keys": rights}
+
+
+def test_a_left_join_nothing_reads_is_listed_with_read_false():
     result = analyze("select count(*) as n from wh.t as t left join wh.u as u on u.k = t.k")
     assert result.unresolved is None and result.rows == set()
-    assert result.assumptions == [{"right": "u", "relations": ["u"], "left_keys": ["t.k"], "right_keys": ["u.k"]}]
+    assert result.assumptions == [entry("u", False, ["u"], ["t.k"], ["u.k"])]
 
 
-def test_a_left_join_whose_right_side_is_read_is_not_listed():
-    assert analyze("select u.x from wh.t as t left join wh.u as u on u.k = t.k").assumptions == []
+def test_a_left_join_read_only_by_projection_columns_is_listed_with_read_true():
+    result = analyze("select u.x from wh.t as t left join wh.u as u on u.k = t.k")
+    assert result.assumptions == [entry("u", True, ["u"], ["t.k"], ["u.k"])]
+    assert result.rows == set() and result.edges["x"] == {"u.x": DIRECT, "u.k": INDIRECT, "t.k": INDIRECT}
+
+
+def test_a_left_join_read_by_a_row_clause_is_not_listed():
     assert analyze("select t.a from wh.t as t left join wh.u as u on u.k = t.k where u.x is null").assumptions == []
+    assert analyze("select count(*) as n from wh.t as t left join wh.u as u on u.k = t.k group by u.x").assumptions == []
+    assert analyze("select t.a from wh.t as t left join wh.u as u on u.k = t.k order by u.x limit 1").assumptions == []
 
 
-def test_every_unread_left_join_is_listed_in_a_deterministic_order_including_derived_right_sides():
+def test_a_left_join_read_by_a_projection_and_a_row_clause_is_not_listed():
+    result = analyze("select u.x from wh.t as t left join wh.u as u on u.k = t.k where u.y = 1")
+    assert result.assumptions == [] and {"u.k", "t.k", "u.y"} <= result.rows
+
+
+def test_a_chained_left_join_attached_through_another_is_listed_only_if_no_row_clause_reaches_it():
+    sql = "select m.b from wh.t as t left join wh.u as u on u.k = t.k left join wh.m as m on m.a = u.x"
+    assert [e["right"] for e in analyze(sql).assumptions] == ["m", "u"]
+    # a row clause on the later join pulls the earlier condition into the rows, so neither is assumed
+    assert analyze(sql + " where m.b is null").assumptions == []
+
+
+def test_every_listed_join_is_in_a_deterministic_order_including_derived_right_sides():
     result = analyze("select t.a from wh.t as t left join wh.u as u on u.k = t.k "
                      "left join (select * from wh.m as m where m.run_id = 'x') as d on d.a = t.b and d.b = t.c")
     assert result.unresolved is None
-    assert result.assumptions == [
-        {"right": "d", "relations": ["m"], "left_keys": ["t.b", "t.c"], "right_keys": ["m.a", "m.b"]},
-        {"right": "u", "relations": ["u"], "left_keys": ["t.k"], "right_keys": ["u.k"]}]
+    assert result.assumptions == [entry("d", False, ["m"], ["t.b", "t.c"], ["m.a", "m.b"]),
+                                  entry("u", False, ["u"], ["t.k"], ["u.k"])]
 
 
 def test_an_assumed_join_does_not_make_the_node_unresolved():

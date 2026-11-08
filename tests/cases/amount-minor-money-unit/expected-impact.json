@@ -11,5 +11,6 @@
   "query:daily_trend_booking.sql": {"/amount_minor=direct": ["active_booking_value_minor"]},
   "query:detail.sql": {"/amount_minor=direct": ["amount_minor"]}
  },
- "assumptions": {},
+ "assumptions": {
+   "model:fct_booking": [{"right": "c", "read": true, "relations": ["dim_customer_history"], "left_keys": ["stg_ledger.booked_at", "stg_ledger.customer_id"], "right_keys": ["dim_customer_history.natural_key", "dim_customer_history.valid_from", "dim_customer_history.valid_to"]}, {"right": "p", "read": true, "relations": ["dim_property_history"], "left_keys": ["stg_ledger.booked_at", "stg_ledger.property_id"], "right_keys": ["dim_property_history.natural_key", "dim_property_history.valid_from", "dim_property_history.valid_to"]}]},
  "possibly_impacted": [], "engine_unresolved": {}}

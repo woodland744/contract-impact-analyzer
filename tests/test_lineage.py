@@ -302,6 +302,6 @@ def test_an_unread_left_join_planted_in_the_vendored_project_is_listed_exactly_o
     results = lineage.analyze_manifest(reader.load_manifest(str(path)))
     listed = {key: r.assumptions for key, r in results.items() if r.assumptions}
     assert listed == {"model:fct_booking_event": [{
-        "right": "c", "relations": ["dim_customer_history"], "left_keys": ["stg_ledger.booked_at", "stg_ledger.customer_id"],
+        "right": "c", "read": False, "relations": ["dim_customer_history"], "left_keys": ["stg_ledger.booked_at", "stg_ledger.customer_id"],
         "right_keys": ["dim_customer_history.natural_key", "dim_customer_history.valid_from"]}]}
     assert results["model:fct_booking_event"].unresolved is None
