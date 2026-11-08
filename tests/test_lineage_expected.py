@@ -57,5 +57,5 @@ def test_the_assumptions_over_the_vendored_project_are_exactly_the_expected_eigh
     assert found == expected
     assert {key: [(e["right"], e["read"]) for e in entries] for key, entries in found.items()} == {
         "model:fct_booking": [("c", True), ("p", True)], "model:fct_booking_fee": [("b", True), ("p", True)],
-        "model:fee_decision": [("k", True), ("p", True), ("rv", True), ("run", True)]}
+        "model:fee_decision": [("k", True), ("p", True), ("run", True), ("rv", True)]}
     assert sum(len(entries) for entries in found.values()) == 8

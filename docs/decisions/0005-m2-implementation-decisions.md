@@ -172,18 +172,27 @@ model fan-out (which would change vendored expectations). **The user decided: st
 fan-out modelling, no vendored expectation changes, never silently. KTD12 and the plan's Assumptions are unchanged; this
 decision is the reference that qualifies them.
 
-- **Output.** Every node's lineage carries `assumptions`: one entry for each left join whose right side nothing reads, in
-  deterministic order (right alias, relations, keys): `right` (the alias), `relations` (the relations on the right),
-  `left_keys` and `right_keys` (the columns the join condition reads on each side, as references). It changes neither
-  the exit code nor completeness: an assumed join is not unresolved. M3 surfaces it as a report section and a note in the
-  human text (plan U10, added as a user-approved change).
-- **Expectations.** Added by hand before the engine change that emits them (`tests/expected/lineage.json`: an empty
-  `assumptions` list per node; every `expected-impact.json`: an `assumptions` map). Every existing edge, row, column and
-  impact is unchanged. The count over the vendored project is **0**, pinned two-sided: every left join in it (fct_booking's
-  two, fct_booking_fee's two, fee_decision's three and the one in its `reversals` CTE) has its right side read.
+- **Output.** Every node's lineage carries `assumptions`: one entry for each left join where the assumption was made, in
+  deterministic order (right alias, relations, keys, read): `right` (the alias), `read` (some projection column reads the
+  right side), `relations` (the relations on the right), `left_keys` and `right_keys` (the columns the join condition reads on
+  each side, as references). It changes neither the exit code nor completeness. M3 surfaces it as a report section and a
+  note in the human text (plan U10, a user-approved change).
+- **Which joins are listed (refined the same day).** Not only joins nothing reads: the assumption is made whenever the node's
+  *row set* is taken not to depend on the join, i.e. whenever the join's condition and right-side rows are not part of the
+  node's row dependencies. That is every left join, read by projection columns (`read` true) or by nothing (`read` false),
+  except those a row clause reads (WHERE, GROUP BY, HAVING, DISTINCT, ORDER BY with LIMIT, a later ON, a subquery), whose
+  condition is already in `rows`. A join pulled into `rows` through another join's condition (chained) counts as in `rows`.
+  Nested scopes: a join inside a CTE, derived table or subquery is attributed to the node that contains it, and only scopes
+  the walk completed are listed (an unused CTE is not).
+- **Source exemption removed (`973e015`).** The first version exempted the right-side source of an unread left join from the
+  guard's nested-query check. Computing the join keys walks that source anyway, so the exemption was redundant and its control
+  could not fail; only the condition's columns still need an exemption (and keep their control).
+- **Expectations.** Added by hand, before the engine change that emits them (`b94c18c` empty lists, then the eight) (`tests/expected/lineage.json`:
+  `assumptions` per node; every `expected-impact.json`: an `assumptions` map for its impacted nodes). Every existing edge,
+  row, column and impact is unchanged. The vendored project has **8**, found by reading the SQL and checking each against the
+  rule (none has its right side in a row clause): `fct_booking` c and p, `fct_booking_fee` b and p, `fee_decision` k, p (in
+  its `reversals` CTE), run and rv; all `read` true. The list is pinned two-sided (engine against file, and the exact pairs).
+  The first commit of the eight (before the engine change) listed `rv` before `run`, but the sort puts `run` first; that
+  ordering slip was corrected in the same commit as the engine change, and is not a change of meaning.
 - **The replay checks them too:** the assumptions of the impacted nodes (`tests/test_replay.py`, control
   `replay-ignores-assumptions`).
-- **Observation for the user (not decided here):** the assumption also holds, silently, for a left join whose right side IS
-  read. The list defined by the decision covers only the unread ones, so the vendored project lists none although those
-  eight joins carry the same assumption. If the report should list them as well, the list needs a `read` flag; that
-  changes only the list, not the lineage.

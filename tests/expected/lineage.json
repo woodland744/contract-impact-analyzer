@@ -192,8 +192,8 @@
       "assumptions": [
         {"right": "k", "read": true, "relations": ["stg_fee_entry"], "left_keys": ["stg_fee_entry.load_seq"], "right_keys": ["stg_fee_entry.load_seq"]},
         {"right": "p", "read": true, "relations": ["stg_fee_entry"], "left_keys": ["stg_fee_entry.reversed_entry_id"], "right_keys": ["stg_fee_entry.fee_entry_id"]},
-        {"right": "rv", "read": true, "relations": ["stg_fee_entry"], "left_keys": ["stg_fee_entry.load_seq"], "right_keys": ["stg_fee_entry.load_seq"]},
-        {"right": "run", "read": true, "relations": ["stg_fee_entry"], "left_keys": ["stg_fee_entry.load_seq"], "right_keys": ["stg_fee_entry.load_seq"]}]
+        {"right": "run", "read": true, "relations": ["stg_fee_entry"], "left_keys": ["stg_fee_entry.load_seq"], "right_keys": ["stg_fee_entry.load_seq"]},
+        {"right": "rv", "read": true, "relations": ["stg_fee_entry"], "left_keys": ["stg_fee_entry.load_seq"], "right_keys": ["stg_fee_entry.load_seq"]}]
     },
     "model:fee_rejection": {
       "depends_on": ["fee_decision"],

@@ -232,14 +232,20 @@ control unused-cte-not-exempt src/contract_impact/lineage.py \
 control assumption-not-recorded src/contract_impact/lineage.py \
   '        context.record_assumptions()' \
   '        pass' \
-  "$SEM::test_a_left_join_nothing_reads_is_listed_as_an_assumption_with_its_keys" \
-  'assert result.assumptions == [{"right": "u", "relations": ["u"], "left_keys": ["t.k"], "right_keys": ["u.k"]}]' "${compose_env[@]}"
+  "$SEM::test_a_left_join_nothing_reads_is_listed_with_read_false" \
+  'assert result.assumptions == [entry("u", False, ["u"], ["t.k"], ["u.k"])]' "${compose_env[@]}"
 
-control read-join-listed-as-assumed src/contract_impact/lineage.py \
-  '            if alias in self.read_left or on is None:' \
+control read-flag-not-recorded src/contract_impact/lineage.py \
+  '                "right": alias, "read": alias in self.read_left, "relations":' \
+  '                "right": alias, "read": False, "relations":' \
+  "$SEM::test_a_left_join_read_only_by_projection_columns_is_listed_with_read_true" \
+  'assert result.assumptions == [entry("u", True, ["u"], ["t.k"], ["u.k"])]' "${compose_env[@]}"
+
+control row-clause-join-listed-as-assumed src/contract_impact/lineage.py \
+  '            if alias in self.row_joins or on is None:' \
   '            if on is None:' \
-  "$SEM::test_a_left_join_whose_right_side_is_read_is_not_listed" \
-  'assert analyze("select u.x from wh.t as t left join wh.u as u on u.k = t.k").assumptions == []' "${compose_env[@]}"
+  "$SEM::test_a_left_join_read_by_a_row_clause_is_not_listed" \
+  'assert analyze("select t.a from wh.t as t left join wh.u as u on u.k = t.k where u.x is null").assumptions == []' "${compose_env[@]}"
 
 control replay-ignores-assumptions oracle/replay.py \
   '    if result["assumptions"] != expected["assumptions"]:' \

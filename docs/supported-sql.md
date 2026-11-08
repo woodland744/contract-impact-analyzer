@@ -57,7 +57,7 @@ makes the node unresolved. The exemptions:
 | Exempt reference | Why |
 |---|---|
 | A plain `ORDER BY` (no `DISTINCT ON`, `LIMIT` or `OFFSET`), on a select or a set operation | changes neither values nor the set of rows |
-| The condition of a left join whose right side nothing reads (its source is walked to find the keys) | A left join keeps every left row but **repeats it once per right-side match**. The analyzer assumes at most one match (plan KTD12: row multiplication is not modelled) and **lists every such join in its output**, with the right relation and the key columns of both sides (`assumptions` per node). The assumption changes neither the exit code nor completeness |
+| The condition of a left join whose right side nothing reads (its source is walked to find the keys) | it is attached to no column and no row dependency, so it cannot change any dependency the node reports (fan-out aside, below) |
 | A CTE nothing reads, and a named window nothing uses | never evaluated |
 
 An output alias named in `ORDER BY`, `GROUP BY` or `DISTINCT ON` counts as visited when it is resolved to its projection.
@@ -66,7 +66,13 @@ An output alias named in `ORDER BY`, `GROUP BY` or `DISTINCT ON` counts as visit
 
 - The order of a derived table or CTE is not tracked: `select ... from (select ... order by y) d limit 5` and
   `array_agg(d.x)` over such a table drop `y` (SQL leaves that order unspecified, PostgreSQL in practice keeps it).
-- Row multiplication by a left join with several matches is not modelled. Only a left join whose right side nothing reads is listed as an assumption; the same assumption holds silently for a left join whose right side is read (its condition then reaches only the right-side columns): see decision 0005.
+- **Fan-out is assumed away, and every such join is listed.** A left join keeps every left row but repeats it once per right-side
+  match. The analyzer assumes at most one match (plan KTD12) and takes the node's row set not to depend on the join. Every
+  left join where that assumption was made appears in the node's `assumptions`: its right alias, whether a projection column
+  reads the right side (`read`), the relations on the right and the key columns of both sides, in deterministic order. A join
+  whose condition is a row dependency of the node (a `WHERE`, `GROUP BY`, `HAVING`, `DISTINCT`, `ORDER BY` under `LIMIT`, a
+  later join condition or a subquery reads its right side) is not listed: nothing is assumed there. The assumption changes
+  neither the exit code nor completeness. Joins inside CTEs and subqueries are attributed to the node that contains them.
 
 ## Outside the subset: reason codes
 

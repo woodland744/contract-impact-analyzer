@@ -302,7 +302,9 @@ class SelectContext:
         self.left_joins = {}
         self.inner_joins = []
         self.windows = {w.this.name: w for w in self.select.args.get("windows") or []}
-        self.read_left = set()              # left joins whose right side something read
+        self.read_left = set()              # left joins whose condition is attached to some column or row dependency
+        self.row_joins = set()              # left joins whose condition is a row dependency of the node
+        self.recording_rows = False
         for join in self.select.args.get("joins") or []:
             alias = join.this.alias_or_name
             side = (join.args.get("side") or "").upper()
@@ -383,16 +385,21 @@ class SelectContext:
         the join condition matched, so that join's condition and its right side's rows decide the node's rows too."""
         refs, touched = self.collect(node, INDIRECT)
         rows |= set(refs)
-        for alias in sorted(touched & set(self.left_joins)):
-            rows |= set(self.left_side_extras(alias))
+        self.recording_rows = True
+        try:
+            for alias in sorted(touched & set(self.left_joins)):
+                rows |= set(self.left_side_extras(alias))
+        finally:
+            self.recording_rows = False
 
     def record_assumptions(self):
-        """A left join whose right side nothing reads is not analysed any further: it keeps every left row but repeats
-        it once per right-side match, and at most one match is assumed (row multiplication is not modelled, plan
-        KTD12). The join is listed, with the relation on the right and the key columns on both sides."""
+        """A left join keeps every left row but repeats it once per right-side match. At most one match is assumed (row
+        multiplication is not modelled, plan KTD12), so the node's row set is taken not to depend on the join unless a row
+        clause reads its right side. Every join where that assumption was made is listed: its right alias, whether a
+        projection column reads the right side (`read`), the relations on the right and the key columns on both sides."""
         for alias, join in self.left_joins.items():
             on = join.args.get("on")
-            if alias in self.read_left or on is None:
+            if alias in self.row_joins or on is None:
                 continue
             columns = [c for c in on.find_all(exp.Column) if self.is_own(c, on)]
             seen = {id(c) for c in columns} & self.walker.visited
@@ -405,7 +412,7 @@ class SelectContext:
                     self.walker.visited.discard(id(column))
             right = sorted(keys["right"])
             self.walker.assumed[(id(self.scope), alias)] = {
-                "right": alias, "relations": sorted({ref.rsplit(".", 1)[0] for ref in right}),
+                "right": alias, "read": alias in self.read_left, "relations": sorted({ref.rsplit(".", 1)[0] for ref in right}),
                 "left_keys": sorted(keys["left"]), "right_keys": right}
 
     @staticmethod
@@ -446,6 +453,8 @@ class SelectContext:
         row dependencies, and those of any other left join the condition itself reads."""
         join = self.left_joins[alias]
         self.read_left.add(alias)
+        if self.recording_rows:
+            self.row_joins.add(alias)
         refs = {ref: INDIRECT for ref in self.inherited(alias)}
         if join.args.get("on") is not None:
             found, touched = self.collect(join.args["on"], INDIRECT)
@@ -721,7 +730,7 @@ def analyze_sql(sql, resolve_leaf, names_by_relation):
         walker = Walker(resolve_leaf)
         result = walker.walk(scope)
         walker.check_complete()
-        assumptions = sorted(walker.assumed.values(), key=lambda e: (e["right"], e["relations"], e["left_keys"], e["right_keys"]))
+        assumptions = sorted(walker.assumed.values(), key=lambda e: (e["right"], e["relations"], e["left_keys"], e["right_keys"], e["read"]))
     except Unresolved as failure:
         names = output_names(statement, names_by_relation) if statement is not None else None
         return NodeLineage(names, {}, set(), relations, failure.code)
