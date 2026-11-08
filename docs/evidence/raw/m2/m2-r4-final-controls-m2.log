@@ -1,0 +1,38 @@
+ok: projection-only-lineage fails at: assert got["rows"] == sorted(want["rows"])
+ok: left-join-as-inner fails at: assert result.rows == set()
+ok: order-by-always-indirect fails at: assert plain.rows == set()
+ok: stars-left-unexpanded fails at: assert result.unresolved is None, (key, result.unresolved)
+ok: fixpoint-off fails at: assert result.unresolved is None
+ok: name-matching-instead-of-lineage fails at: assert {c: sorted(e) for c, e in got["edges"].items()} == {c: sorted(e) for c, e in want["edges"].items()}
+ok: unresolved-publishes-no-names fails at: assert results["model:dimension_conflict"].unresolved is None
+ok: rows-in-hash-order fails at: assert outputs[0] == outputs[1] and len(outputs[0]) > 1000
+ok: replay-ignores-rows fails at: assert (problems, count) == ([], 10)
+ok: manifest-version-not-checked fails at: with pytest.raises(AnalysisError) as caught:
+ok: query-symlinks-followed fails at: assert codes == {"query:big.sql": "too_large", "query:latin.sql": "not_utf8", "query:link.sql": "symlink",
+ok: left-join-right-side-filter-ignored fails at: assert result.rows == {"u.x", "u.k", "t.k"} and result.edges == {"a": {"t.a": DIRECT}}
+ok: chained-left-join-condition-ignored fails at: assert result.rows == {"m.b", "m.a", "u.x", "u.k", "t.k", "m.#rows"}
+ok: named-window-ignored fails at: assert result.edges["r"] == {"t.c": INDIRECT, "t.k": INDIRECT}
+ok: set-operation-order-limit-ignored fails at: assert result.unresolved is None and result.rows == {"t.a", "u.k"}
+ok: unread-clauses-accepted fails at: assert analyze(sql).unresolved in {"unsupported_construct", "parse_error", "unknown_relation"}
+ok: source-and-model-join-guessed fails at: assert analyze("select x from wh.s as s join wh.m as m on m.a = s.k").unresolved == "ambiguous_column"
+ok: sampled-table-accepted fails at: assert analyze("select t.a from wh.t as t tablesample system (10)").unresolved == "unsupported_construct"
+ok: unreadable-directory-passes-silently fails at: with pytest.raises(AnalysisError) as caught:
+ok: fifo-open-blocks fails at: assert queries.read_file(str(fifo)) == (None, "unreadable")
+ok: file-cap-checked-late fails at: with pytest.raises(AnalysisError) as caught:
+ok: correlation-through-nested-scopes-lost fails at: assert result.unresolved is None and result.rows == NESTED_ROWS
+ok: inherited-window-not-followed fails at: assert result.unresolved is None and result.edges["r"] == {"t.b": INDIRECT, "t.c": INDIRECT}
+ok: group-by-all-accepted fails at: assert analyze("select t.a, count(*) as n from wh.t as t group by all").unresolved == "unsupported_construct"
+ok: completeness-guard-disabled fails at: assert result.unresolved == "unsupported_construct" and result.edges == {}
+ok: plain-order-by-not-exempt fails at: assert result.unresolved is None, sql
+ok: limit-subquery-accepted fails at: assert result.unresolved == "unsupported_construct"
+ok: whole-row-reference-accepted fails at: assert analyze(sql).unresolved == "unsupported_construct"
+ok: unwalked-query-not-checked fails at: assert result.unresolved == "unsupported_construct"
+ok: node-kind-unclassified fails at: assert found - classified == set(), "classify these sqlglot node kinds in lineage.py"
+ok: unread-left-join-not-exempt fails at: assert result.unresolved is None, sql
+ok: unused-window-not-exempt fails at: assert result.unresolved is None, sql
+ok: unused-cte-not-exempt fails at: assert result.unresolved is None and result.rows == set()
+ok: assumption-not-recorded fails at: assert result.assumptions == [{"right": "u", "relations": ["u"], "left_keys": ["t.k"], "right_keys": ["u.k"]}]
+ok: read-join-listed-as-assumed fails at: assert analyze("select u.x from wh.t as t left join wh.u as u on u.k = t.k").assumptions == []
+ok: replay-ignores-assumptions fails at: assert problems == ["status-enum-added: assumptions differ"]
+ok: evidence-row-flipped fails at: assert mismatches(DOC.read_bytes().decode("utf-8"), EXPECTED) == []
+m2_controls: passed (every mutation failed its guarding test at the assertion under test)

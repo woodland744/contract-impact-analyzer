@@ -1,0 +1,16 @@
+F
+=================================== FAILURES ===================================
+______ test_an_unused_cte_with_a_subquery_and_an_unused_window_are_exempt ______
+
+    def test_an_unused_cte_with_a_subquery_and_an_unused_window_are_exempt():
+        result = analyze("with unused as (select u.x from wh.u as u where u.k in (select m.a from wh.m as m)) "
+                         "select t.a from wh.t as t window w as (partition by t.b)")
+>       assert result.unresolved is None and result.rows == set()
+E       AssertionError: assert ('unsupported_construct' is None)
+E        +  where 'unsupported_construct' = <contract_impact.lineage.NodeLineage object at 0x72f46cad2210>.unresolved
+
+tests/test_lineage_semantics.py:326: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_lineage_semantics.py::test_an_unused_cte_with_a_subquery_and_an_unused_window_are_exempt
+!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+1 failed in 0.13s

@@ -1,0 +1,1 @@
+>       assert result.assumptions == [{"right": "u", "relations": ["u"], "left_keys": ["t.k"], "right_keys": ["u.k"]}]

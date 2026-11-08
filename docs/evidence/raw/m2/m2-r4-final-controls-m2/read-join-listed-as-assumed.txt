@@ -1,0 +1,16 @@
+F
+=================================== FAILURES ===================================
+___________ test_a_left_join_whose_right_side_is_read_is_not_listed ____________
+
+    def test_a_left_join_whose_right_side_is_read_is_not_listed():
+>       assert analyze("select u.x from wh.t as t left join wh.u as u on u.k = t.k").assumptions == []
+E       AssertionError: assert [{'right': 'u...ys': ['u.k']}] == []
+E         
+E         Left contains one more item: {'right': 'u', 'relations': ['u'], 'left_keys': ['t.k'], 'right_keys': ['u.k']}
+E         Use -v to get more diff
+
+tests/test_lineage_semantics.py:387: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_lineage_semantics.py::test_a_left_join_whose_right_side_is_read_is_not_listed
+!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+1 failed in 0.12s
