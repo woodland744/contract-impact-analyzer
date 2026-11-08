@@ -1,0 +1,18 @@
+F
+=================================== FAILURES ===================================
+_______________ test_the_replay_reproduces_every_expected_impact _______________
+
+    def test_the_replay_reproduces_every_expected_impact():
+        problems, count = replay.run(str(BINDING), str(EXPECTED), str(CASES))
+>       assert (problems, count) == ([], 10)
+E       AssertionError: assert (['amount-min...rs', ...], 10) == ([], 10)
+E         
+E         At index 0 diff: ['amount-minor-money-unit: test:marts_reconcile is expected but not reached', 'booking-id-pattern: model:fct_booking differs', 'booking-id-pattern: model:mart_booking_daily is expected but not reached', 'booking-id-pattern: model:published_fct_booking differs', 'booking-id-pattern: model:published_mart_booking_daily is expected but not reached', 'booking-id-pattern: model:unresolved_keys differs', 'booking-id-pattern: query:active_booking_value.sql is expected but not reached', 'booking-id-pattern: query:bookings.sql is expected but not reached', 'booking-id-pattern: query:c...
+E         
+E         ...Full output truncated (2 lines hidden), use '-vv' to show
+
+tests/test_replay.py:43: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_replay.py::test_the_replay_reproduces_every_expected_impact
+!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+1 failed in 0.03s

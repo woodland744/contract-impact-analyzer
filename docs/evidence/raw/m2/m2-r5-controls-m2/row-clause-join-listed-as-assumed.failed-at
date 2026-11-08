@@ -1,0 +1,1 @@
+>       assert analyze("select t.a from wh.t as t left join wh.u as u on u.k = t.k where u.x is null").assumptions == []
