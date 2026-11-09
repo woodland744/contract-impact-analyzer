@@ -425,3 +425,13 @@ def test_every_listed_join_is_in_a_deterministic_order_including_derived_right_s
 def test_an_assumed_join_does_not_make_the_node_unresolved():
     result = analyze("select count(*) as n from wh.t as t left join wh.u as u on u.k = t.k")
     assert result.unresolved is None and result.compact()["assumptions"] == result.assumptions
+
+
+def test_the_relations_of_an_assumed_join_come_from_its_right_side_not_from_its_keys():
+    # the condition says nothing about the right side here, but the join is still on u (and, for a derived side, on m)
+    assert analyze("select count(*) as n from wh.t as t left join wh.u as u on true").assumptions == [
+        entry("u", False, ["u"], [], [])]
+    assert analyze("select count(*) as n from wh.t as t left join wh.u as u on t.k = 1").assumptions == [
+        entry("u", False, ["u"], ["t.k"], [])]
+    derived = analyze("select count(*) as n from wh.t as t left join (select * from wh.m as m where m.run_id = 'x') as d on true")
+    assert derived.assumptions == [entry("d", False, ["m"], [], [])]
