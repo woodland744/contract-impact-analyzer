@@ -196,3 +196,13 @@ decision is the reference that qualifies them.
   ordering slip was corrected in the same commit as the engine change, and is not a change of meaning.
 - **The replay checks them too:** the assumptions of the impacted nodes (`tests/test_replay.py`, control
   `replay-ignores-assumptions`).
+
+## Closing the last review notes (M2 accepted at `25a7ad2`)
+
+- The `relations` of an assumed join come from the right alias's source (a leaf relation, or what its derived scope is built
+  from), not from the key columns, so `left join u on true` still names `u`. The eight vendored entries are unchanged.
+- The kind-coverage test still discovers reference-bearing sqlglot kinds by name pattern. Inverting it (every sqlglot
+  expression class classified) would need a list of several hundred inert operators and functions, which is not worth its
+  upkeep while sqlglot is pinned to one exact version; the limit is written in `docs/supported-sql.md`. An upgrade re-runs the
+  whole lineage equality.
+- `LIMIT` without `ORDER BY` is listed among the known limits.

@@ -1,0 +1,234 @@
+{
+  "name": "dc-contract-impact-analyzer-run-m2-20261204t012600z-c41384",
+  "networks": {
+    "default": {
+      "name": "dc-contract-impact-analyzer-run-m2-20261204t012600z-c41384_default",
+      "ipam": {},
+      "labels": {
+        "jobs.repo": "contract-impact-analyzer",
+        "jobs.run": "7f0285ae40e57ec27646bb1333a6986f",
+        "jobs.team": "dc"
+      }
+    }
+  },
+  "services": {
+    "dev": {
+      "profiles": [
+        "tools"
+      ],
+      "build": {
+        "context": "/work/projects/contract-impact-analyzer",
+        "dockerfile": "Dockerfile",
+        "args": {
+          "GID": "1000",
+          "UID": "1000"
+        },
+        "labels": {
+          "jobs.repo": "contract-impact-analyzer",
+          "jobs.team": "dc",
+          "jobs.tree": "unbuilt"
+        },
+        "target": "dev"
+      },
+      "cpus": 1,
+      "command": null,
+      "entrypoint": null,
+      "environment": {
+        "TZ": "UTC"
+      },
+      "image": "dc-contract-impact-analyzer-dev:local",
+      "init": true,
+      "labels": {
+        "jobs.repo": "contract-impact-analyzer",
+        "jobs.run": "7f0285ae40e57ec27646bb1333a6986f",
+        "jobs.team": "dc"
+      },
+      "mem_limit": "1342177280",
+      "memswap_limit": "1342177280",
+      "networks": {
+        "default": null
+      },
+      "user": "1000:1000",
+      "volumes": [
+        {
+          "type": "bind",
+          "source": "/work/projects/contract-impact-analyzer",
+          "target": "/workspace",
+          "bind": {
+            "create_host_path": true
+          }
+        }
+      ],
+      "working_dir": "/workspace"
+    },
+    "gen": {
+      "profiles": [
+        "gen"
+      ],
+      "build": {
+        "context": "/work/projects/contract-impact-analyzer",
+        "dockerfile": "Dockerfile",
+        "args": {
+          "GID": "1000",
+          "UID": "1000"
+        },
+        "labels": {
+          "jobs.repo": "contract-impact-analyzer",
+          "jobs.team": "dc",
+          "jobs.tree": "unbuilt"
+        },
+        "target": "gen"
+      },
+      "cpus": 1,
+      "command": [
+        "python",
+        "-I",
+        "/gen/bin/compile_manifest.py"
+      ],
+      "entrypoint": null,
+      "environment": {
+        "TZ": "UTC"
+      },
+      "image": "dc-contract-impact-analyzer-gen:local",
+      "init": true,
+      "labels": {
+        "jobs.repo": "contract-impact-analyzer",
+        "jobs.run": "7f0285ae40e57ec27646bb1333a6986f",
+        "jobs.team": "dc"
+      },
+      "mem_limit": "1073741824",
+      "memswap_limit": "1073741824",
+      "network_mode": "none",
+      "user": "1000:1000",
+      "volumes": [
+        {
+          "type": "bind",
+          "source": "/work/projects/contract-impact-analyzer/fixtures/streaming/dbt",
+          "target": "/gen/dbt",
+          "read_only": true,
+          "bind": {
+            "create_host_path": true
+          }
+        },
+        {
+          "type": "bind",
+          "source": "/work/projects/contract-impact-analyzer/gen",
+          "target": "/gen/bin",
+          "read_only": true,
+          "bind": {
+            "create_host_path": true
+          }
+        },
+        {
+          "type": "bind",
+          "source": "/work/projects/contract-impact-analyzer/build/gen-out",
+          "target": "/gen/out",
+          "bind": {
+            "create_host_path": true
+          }
+        },
+        {
+          "type": "bind",
+          "source": "/work/projects/contract-impact-analyzer/src",
+          "target": "/gen/src",
+          "read_only": true,
+          "bind": {
+            "create_host_path": true
+          }
+        }
+      ],
+      "working_dir": "/gen"
+    },
+    "oracle": {
+      "profiles": [
+        "tools"
+      ],
+      "build": {
+        "context": "/work/projects/contract-impact-analyzer",
+        "dockerfile": "Dockerfile",
+        "args": {
+          "GID": "1000",
+          "UID": "1000"
+        },
+        "labels": {
+          "jobs.repo": "contract-impact-analyzer",
+          "jobs.team": "dc",
+          "jobs.tree": "unbuilt"
+        },
+        "target": "oracle"
+      },
+      "cpus": 0.2,
+      "command": [
+        "python",
+        "-I",
+        "/oracle/bin/check.py"
+      ],
+      "entrypoint": null,
+      "environment": {
+        "TZ": "UTC"
+      },
+      "image": "dc-contract-impact-analyzer-oracle:local",
+      "init": true,
+      "labels": {
+        "jobs.repo": "contract-impact-analyzer",
+        "jobs.run": "7f0285ae40e57ec27646bb1333a6986f",
+        "jobs.team": "dc"
+      },
+      "mem_limit": "268435456",
+      "memswap_limit": "268435456",
+      "networks": {
+        "default": null
+      },
+      "user": "1000:1000",
+      "volumes": [
+        {
+          "type": "bind",
+          "source": "/work/projects/contract-impact-analyzer/oracle",
+          "target": "/oracle/bin",
+          "read_only": true,
+          "bind": {
+            "create_host_path": true
+          }
+        },
+        {
+          "type": "bind",
+          "source": "/work/projects/contract-impact-analyzer/tests/expected",
+          "target": "/oracle/expected",
+          "read_only": true,
+          "bind": {
+            "create_host_path": true
+          }
+        },
+        {
+          "type": "bind",
+          "source": "/work/projects/contract-impact-analyzer/tests/cases",
+          "target": "/oracle/cases",
+          "read_only": true,
+          "bind": {
+            "create_host_path": true
+          }
+        },
+        {
+          "type": "bind",
+          "source": "/work/projects/contract-impact-analyzer/fixtures/streaming/binding.json",
+          "target": "/oracle/binding.json",
+          "read_only": true,
+          "bind": {
+            "create_host_path": true
+          }
+        }
+      ],
+      "working_dir": "/oracle"
+    }
+  },
+  "x-build-labels": {
+    "jobs.repo": "contract-impact-analyzer",
+    "jobs.team": "dc",
+    "jobs.tree": "unbuilt"
+  },
+  "x-labels": {
+    "jobs.repo": "contract-impact-analyzer",
+    "jobs.run": "7f0285ae40e57ec27646bb1333a6986f",
+    "jobs.team": "dc"
+  }
+}

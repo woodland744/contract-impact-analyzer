@@ -1,0 +1,20 @@
+F
+=================================== FAILURES ===================================
+_ test_another_schema_version_is_refused_with_its_code[https://schemas.getdbt.com/dbt/manifest/v11.json] _
+
+tmp_path = PosixPath('/tmp/pytest-of-app/pytest-0/test_another_schema_version_is0')
+url = 'https://schemas.getdbt.com/dbt/manifest/v11.json'
+
+    @pytest.mark.parametrize("url", ["https://schemas.getdbt.com/dbt/manifest/v11.json",
+                                     "https://schemas.getdbt.com/dbt/manifest/v13.json", "", None, 12])
+    def test_another_schema_version_is_refused_with_its_code(tmp_path, url):
+        path = write(tmp_path, changed(lambda d: d["metadata"].update(dbt_schema_version=url)))
+>       with pytest.raises(AnalysisError) as caught:
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE AnalysisError
+
+tests/test_manifest.py:96: Failed
+=========================== short test summary info ============================
+FAILED tests/test_manifest.py::test_another_schema_version_is_refused_with_its_code[https://schemas.getdbt.com/dbt/manifest/v11.json]
+!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+1 failed in 0.13s

@@ -1,0 +1,22 @@
+{
+  "hardening_problems": [
+    "unexpected_mount /usr/local/lib/python3.12/json/tool.py"
+  ],
+  "walk_problems": [
+    "changed /usr/local/lib/python3.12/json/tool.py"
+  ],
+  "manifest_entries": 5588,
+  "mounts": [
+    "bin",
+    "binding.json",
+    "cases",
+    "expected"
+  ],
+  "mounts_ok": true,
+  "packages_importable": [],
+  "forbidden_paths": [],
+  "replay_cases": 10,
+  "replay_problems": [],
+  "uid": 1000,
+  "result": "failed"
+}

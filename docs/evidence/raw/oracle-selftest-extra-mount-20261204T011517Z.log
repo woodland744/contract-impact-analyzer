@@ -1,0 +1,25 @@
+{
+  "hardening_problems": [
+    "unexpected_mount /oracle/src"
+  ],
+  "walk_problems": [
+    "unexpected_in_oracle /oracle/src/contract_impact/__init__.py"
+  ],
+  "manifest_entries": 5588,
+  "mounts": [
+    "bin",
+    "binding.json",
+    "cases",
+    "expected",
+    "src"
+  ],
+  "mounts_ok": false,
+  "packages_importable": [],
+  "forbidden_paths": [
+    "/oracle/src/contract_impact"
+  ],
+  "replay_cases": 10,
+  "replay_problems": [],
+  "uid": 1000,
+  "result": "failed"
+}

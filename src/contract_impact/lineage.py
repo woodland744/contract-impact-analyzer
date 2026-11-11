@@ -412,8 +412,18 @@ class SelectContext:
                     self.walker.visited.discard(id(column))
             right = sorted(keys["right"])
             self.walker.assumed[(id(self.scope), alias)] = {
-                "right": alias, "read": alias in self.read_left, "relations": sorted({ref.rsplit(".", 1)[0] for ref in right}),
+                "right": alias, "read": alias in self.read_left, "relations": self.right_relations(alias),
                 "left_keys": sorted(keys["left"]), "right_keys": right}
+
+    def right_relations(self, alias):
+        """The relations a left join's right side reads: the leaf relation itself, or what its derived scope is built from."""
+        source = self.source(alias)
+        if source.leaf is not None:
+            return [source.leaf]
+        refs = set(source.result.rows)
+        for edge in source.result.edges.values():
+            refs |= set(edge)
+        return sorted({ref.rsplit(".", 1)[0] for ref in refs})
 
     @staticmethod
     def is_own(column, root):

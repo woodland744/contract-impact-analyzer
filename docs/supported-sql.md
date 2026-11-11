@@ -66,6 +66,10 @@ An output alias named in `ORDER BY`, `GROUP BY` or `DISTINCT ON` counts as visit
 
 - The order of a derived table or CTE is not tracked: `select ... from (select ... order by y) d limit 5` and
   `array_agg(d.x)` over such a table drop `y` (SQL leaves that order unspecified, PostgreSQL in practice keeps it).
+- `LIMIT` without `ORDER BY` returns arbitrary rows, so no column decides which rows survive; nothing is attributed to it.
+- The node-kind classification (above) finds reference-bearing sqlglot kinds by name pattern, so a new sqlglot kind whose name
+  matches none of the patterns would not be flagged by that test. sqlglot is pinned to one exact version
+  (`requirements.in`), so an upgrade is a deliberate act that re-runs the lineage equality over the whole project.
 - **Fan-out is assumed away, and every such join is listed.** A left join keeps every left row but repeats it once per right-side
   match. The analyzer assumes at most one match (plan KTD12) and takes the node's row set not to depend on the join. Every
   left join where that assumption was made appears in the node's `assumptions`: its right alias, whether a projection column

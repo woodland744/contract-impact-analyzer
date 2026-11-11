@@ -1,0 +1,1 @@
+>       assert broken.unresolved == "unknown_relation" and broken.columns[:2] == ["run_id", "load_seq"]

@@ -1,0 +1,22 @@
+{
+  "hardening_problems": [
+    "unexpected_mount /sysdata/helpers.py"
+  ],
+  "walk_problems": [
+    "not_in_image /sysdata/helpers.py"
+  ],
+  "manifest_entries": 5588,
+  "mounts": [
+    "bin",
+    "binding.json",
+    "cases",
+    "expected"
+  ],
+  "mounts_ok": true,
+  "packages_importable": [],
+  "forbidden_paths": [],
+  "replay_cases": 10,
+  "replay_problems": [],
+  "uid": 1000,
+  "result": "failed"
+}

@@ -1,0 +1,11 @@
+d96316f33427
+ Container dc-contract-impact-analyzer-run-kill-20261203t234510z-ee2f23-oracle-run-28548a49f7b5  Stopping
+ Container dc-contract-impact-analyzer-run-kill-20261203t234510z-ee2f23-oracle-run-28548a49f7b5  Stopped
+ Container dc-contract-impact-analyzer-run-kill-20261203t234510z-ee2f23-oracle-run-28548a49f7b5  Removing
+ Container dc-contract-impact-analyzer-run-kill-20261203t234510z-ee2f23-oracle-run-28548a49f7b5  Removed
+ Container dc-contract-impact-analyzer-run-kill-20261203t234510z-ee2f23-oracle-run-28548a49f7b5  Stopping
+ Container dc-contract-impact-analyzer-run-kill-20261203t234510z-ee2f23-oracle-run-28548a49f7b5  Error while Stopping
+ Container dc-contract-impact-analyzer-run-kill-20261203t234510z-ee2f23-oracle-run-28548a49f7b5  Removed
+ Network dc-contract-impact-analyzer-run-kill-20261203t234510z-ee2f23_default  Removing
+ Network dc-contract-impact-analyzer-run-kill-20261203t234510z-ee2f23_default  Removed
+teardown: project dc-contract-impact-analyzer-run-kill-20261203t234510z-ee2f23 has no containers, networks or volumes left

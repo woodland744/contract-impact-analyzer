@@ -1,0 +1,1 @@
+>       assert result["nodes"] == {"a": {"created_at": 0, "n": [{"created_at": 0}]}}
