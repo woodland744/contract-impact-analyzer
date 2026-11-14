@@ -106,8 +106,9 @@ def test_a_toolkit_that_cannot_start_is_toolkit_failed(tmp_path):
 
 
 def test_an_invalid_envelope_is_envelope_invalid_and_never_echoes_its_content(tmp_path):
+    document = BASELINE.read_bytes().decode("utf-8").replace("name: booking_event", "name: canary-5c2e")
     bad = tmp_path / "bad.contract.yaml"
-    bad.write_text("format_version: 1\nname: canary-5c2e\n", "utf-8")
+    bad.write_text(document, "utf-8")
     with pytest.raises(AnalysisError) as caught:
         run(bad, COMPATIBLE, workdir=str(tmp_path))
     assert (caught.value.role, caught.value.code) == ("contracts", "envelope_invalid")
@@ -136,7 +137,7 @@ def test_the_toolkit_gets_no_environment_beyond_what_it_needs(tmp_path, monkeypa
     probe = tmp_path / "probe.py"
     probe.write_text("import os, sys, json\nout = sys.argv[sys.argv.index('--output') + 1]\n"
                      "open(out, 'w').write(json.dumps({'result_version': 1, 'operation': 'compatibility', 'decision': 'compatible', "
-                     "'exit_code': 0, 'findings': [], 'tool_version': 'env:' + ','.join(sorted(os.environ))}))\n", "utf-8")
+                     "'exit_code': 0, 'findings': [{'path': '/x', 'code': 'env_' + '_'.join(sorted(k.lower() for k in os.environ))}], "
+                     "'tool_version': '0.1.0'}))\n", "utf-8")
     result = run(BASELINE, COMPATIBLE, workdir=str(tmp_path), command=[sys.executable, "-I", str(probe)])
-    assert "SECRET_TOKEN" not in result.tool_version
-    assert os.environ["SECRET_TOKEN"] == "canary-7a" and json.dumps(result.findings) == "[]"
+    assert result.findings == [("/x", "env_lang_path_tz")]

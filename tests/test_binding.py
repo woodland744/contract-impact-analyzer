@@ -80,7 +80,7 @@ def test_a_binding_to_a_source_the_manifest_lacks_is_flagged(tmp_path):
 ])
 def test_a_structural_problem_is_invalid_binding_naming_the_role_not_the_value(tmp_path, mutate):
     with pytest.raises(AnalysisError) as caught:
-        load(tmp_path, changed(lambda d: (d["fields"].update({"/canary-3b9": ["x"]}), mutate(d))) if False else changed(mutate))
+        load(tmp_path, changed(mutate))
     assert (caught.value.role, caught.value.code) == ("binding", "invalid_binding")
 
 
