@@ -7,6 +7,7 @@ source_name, name and relation_name. Everything else in the file is ignored, so 
 report. The file goes through the toolkit's loader (no tags, duplicate keys, NaN or lone surrogates).
 """
 
+import hashlib
 import re
 from dataclasses import dataclass, field
 
@@ -40,6 +41,7 @@ class Manifest:
     sources: dict                 # "source_name.table" -> (schema, name) or None
     index: dict                   # (schema, name) -> [keys]
     compile_info: dict = field(default_factory=dict)
+    sha256: str = ""              # of the manifest file's bytes
 
     def resolve(self, schema, name):
         """The key of the one node or source that builds relation schema.name, else None (R11, KTD13)."""
@@ -138,7 +140,7 @@ def order(nodes):
 def load_manifest(path):
     """The Manifest of the file at path; AnalysisError (exit 3) naming the role and a code, never a value."""
     try:
-        document, _ = parser.load(path, LIMITS)
+        document, raw = parser.load(path, LIMITS)
     except parser.InputError as exc:
         raise AnalysisError(ROLE, exc.code) from None
     if not isinstance(document, dict):
@@ -176,4 +178,5 @@ def load_manifest(path):
         if relation:
             index.setdefault(relation, []).append(key)
     info = {"dbt_version": metadata.get("dbt_version"), "schema": metadata["dbt_schema_version"]}
-    return Manifest(nodes=order(resolved), sources=sources, index=index, compile_info=info)
+    return Manifest(nodes=order(resolved), sources=sources, index=index, compile_info=info,
+                    sha256="sha256:" + hashlib.sha256(raw).hexdigest())

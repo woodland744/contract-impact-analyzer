@@ -6,6 +6,7 @@ is an unresolved node with a code and no content. Everything else is counted, so
 were ignored.
 """
 
+import hashlib
 import os
 import stat
 
@@ -75,8 +76,9 @@ def walk(directory):
     return sorted(found), ignored
 
 
-def load_queries(directory, manifest, names_by_relation):
-    """({key: NodeLineage}, number of ignored files) for every query file under `directory`."""
+def load_queries(directory, manifest, names_by_relation, hashes=None):
+    """({key: NodeLineage}, number of ignored files) for every query file under `directory`. When `hashes` is a dict it
+    receives, per node key, the SHA-256 of the file's bytes or the code of why it could not be read."""
     if not os.path.isdir(directory) or os.path.islink(directory):
         raise AnalysisError(ROLE, "not_a_directory")
     files, ignored = walk(directory)
@@ -85,5 +87,7 @@ def load_queries(directory, manifest, names_by_relation):
     for relative, path in files:
         text, code = read_file(path)
         key = f"query:{relative}"
+        if hashes is not None:
+            hashes[key] = code or "sha256:" + hashlib.sha256(text.encode("utf-8")).hexdigest()
         found[key] = unreadable(code) if code else lineage.analyze_sql(text, resolve_leaf, names_by_relation)
     return found, ignored

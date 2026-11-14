@@ -6,6 +6,7 @@ completeness: a structural problem is an input error (`invalid_binding`), and th
 unresolved. Errors name the role and the rule, never a value.
 """
 
+import hashlib
 import re
 from dataclasses import dataclass, field
 
@@ -29,6 +30,7 @@ class Binding:
     configuration: dict                         # echoed into every report as declared
     columns: dict = field(default_factory=dict)  # field pointer -> [columns], or None when declared not landed
     unbound: list = field(default_factory=list)  # old fields with no entry (R5), sorted
+    sha256: str = ""                            # of the binding file's bytes
 
 
 def invalid():
@@ -42,7 +44,7 @@ def is_name(value):
 def load_binding(path, old, new, manifest):
     """The Binding for a binding file, the two envelopes and the manifest."""
     try:
-        document, _ = parser.load(path)
+        document, file_bytes = parser.load(path)
     except parser.InputError as exc:
         raise AnalysisError(ROLE, exc.code) from None
     if not isinstance(document, dict) or set(document) != KEYS:
@@ -77,4 +79,5 @@ def load_binding(path, old, new, manifest):
     key = f"{source['source_name']}.{source['table']}"
     unbound = sorted(pointer for pointer in definitions(old, "old")[0] if pointer not in columns)
     return Binding(source=key, source_known=key in manifest.sources, configuration=dict(sorted(configuration.items())),
-                   columns=dict(sorted(columns.items())), unbound=unbound)
+                   columns=dict(sorted(columns.items())), unbound=unbound,
+                   sha256="sha256:" + hashlib.sha256(file_bytes).hexdigest())

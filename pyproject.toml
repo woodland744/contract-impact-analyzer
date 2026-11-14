@@ -19,6 +19,6 @@ packages = ["src/contract_impact"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-pythonpath = ["src"]
+pythonpath = ["src", "tests"]
 # Test modules may share a basename across directories.
 addopts = "--import-mode=importlib"
