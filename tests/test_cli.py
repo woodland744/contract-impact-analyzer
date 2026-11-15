@@ -1,14 +1,12 @@
 """The command line (U10, R1, R14, R15, KTD16): exit codes that carry meaning, and no way for Python's own to escape."""
 
 import json
-import os
 import stat
-import sys
 
 import pytest
 
 from contract_impact import cli as command
-from helpers import BASELINE, BINDING, FIXTURES, INDICATORS, MANIFEST, METRICS, REPO, run_cli, standard
+from helpers import BASELINE, BINDING, MANIFEST, standard
 
 from contract_impact import report
 

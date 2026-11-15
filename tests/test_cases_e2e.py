@@ -3,11 +3,10 @@ replay, both ways, including the per-case assumption maps; and the three real v0
 
 import json
 import sys
-from pathlib import Path
 
 import pytest
 
-from helpers import BINDING, CASES, FIXTURES, MANIFEST, REPO, run_cli, standard
+from helpers import BINDING, CASES, MANIFEST, REPO, run_cli, standard
 
 sys.path.insert(0, str(REPO / "oracle"))
 import replay  # noqa: E402

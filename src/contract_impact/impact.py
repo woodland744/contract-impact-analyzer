@@ -13,7 +13,6 @@ query whose relations cannot be told is on the path whenever a changed field lan
 from dataclasses import dataclass, field
 
 from contract_impact.lineage import DIRECT, INDIRECT, RANK, ROWS
-from contract_impact.changes import WHOLE_RECORD  # noqa: F401  (re-exported for the report)
 
 EXIT_NONE, EXIT_IMPACT, EXIT_INCOMPLETE = 0, 1, 2
 
@@ -66,7 +65,7 @@ def classify_fields(changes, binding):
     return entries, unresolved, landed
 
 
-def reach(order, results, manifest, source, columns):
+def reach(order, results, source, columns):
     """{reference: kind} reached from one field's bound source columns."""
     reached = {f"{source}.{column}": DIRECT for column in columns}
     for key in order:
@@ -123,7 +122,7 @@ def compute(manifest, results, changes, binding):
     order = [key for key in manifest.nodes if key in results] + sorted(k for k in results if k.startswith("query:"))
     per_node, reached_names = {}, set()
     for pointer, columns in sorted(landed.items()):
-        reached = reach(order, results, manifest, binding.source, columns)
+        reached = reach(order, results, binding.source, columns)
         reached_names |= {ref.rsplit(".", 1)[0] for ref in reached}
         for key, found in node_hits(manifest, results, reached).items():
             for column, kind in found.items():

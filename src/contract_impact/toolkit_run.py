@@ -7,7 +7,6 @@ minimal environment (no secrets) and a timeout; its output and error text are ne
 """
 
 import hashlib
-import json
 import os
 import re
 import shutil

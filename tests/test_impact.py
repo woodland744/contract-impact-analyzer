@@ -3,8 +3,6 @@
 import json
 from pathlib import Path
 
-import pytest
-
 from contract_impact import impact, lineage, queries
 from contract_impact import manifest as reader
 from contract_impact.changes import Changes

@@ -4,7 +4,7 @@ import json
 
 import pytest
 
-from helpers import BASELINE, BINDING, CASES, INDICATORS, MANIFEST, METRICS, REPO, run_cli, standard
+from helpers import BASELINE, BINDING, CASES, MANIFEST, METRICS, run_cli, standard
 
 MARK = "canary-8d3f"
 

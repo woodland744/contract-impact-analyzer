@@ -40,7 +40,7 @@ verify() {  # verify DOC [RAW_DIR]: 0 when at least one name is cited and every 
   return "$bad"
 }
 
-for milestone in m1 m2; do
+for milestone in m1 m2 m3; do
   [ -f "docs/evidence/$milestone.md" ] || continue   # a milestone's evidence exists once it is written
   set +e
   ( set -e; verify "docs/evidence/$milestone.md" "docs/evidence/raw/$milestone" ) > /dev/null 2>&1
