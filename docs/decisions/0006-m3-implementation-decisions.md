@@ -26,3 +26,6 @@ Decisions made while implementing M3 (U9 to U11) that the plan does not state. P
    branch the contract examples come from.
 10. **CONCEPTS.md** is not written by this milestone: the workspace assigns it to `ce-compound`, which the team lead runs.
 11. **No LICENSE file** is added: the licence is a question for the user.
+12. **Bytecode was tracked by mistake.** Four `__pycache__/*.pyc` files entered the history at `04b784a`. They made a fresh
+    clone's tree dirty after its first run, which the compose check rejects (`dirty_tree`); they are untracked in the M3
+    commits, and `.gitignore` already lists `__pycache__/`.
