@@ -43,8 +43,10 @@ control toolkit-exit-code-unchecked src/contract_impact/toolkit_run.py \
 
 # A finding path with a "<?N>" placeholder no longer routed to unresolved
 control placeholder-path-treated-as-field src/contract_impact/changes.py \
-  '    if "<?" in path:' \
-  '    if False:' \
+  '    if "<?" in path or not path.startswith("/"):' \
+  '    if "<?" in path:
+        return path
+    if "<?" in path or not path.startswith("/"):' \
   tests/test_changes.py::test_a_finding_on_a_field_name_the_pointer_cannot_carry_is_unresolved \
   'assert result.unresolved == [{"code": "field_name_unsupported", "id": "<?3>"}]' "${compose_env[@]}"
 

@@ -103,6 +103,11 @@ def test_a_finding_on_a_field_name_the_pointer_cannot_carry_is_unresolved():
     assert result.unresolved == [{"code": "field_name_unsupported", "id": "<?3>"}]
 
 
+def test_a_finding_path_that_is_not_a_pointer_is_unresolved_not_a_crash():
+    result = fields(OLD, OLD, [("status", "x_changed")])
+    assert result.unresolved == [{"code": "field_name_unsupported", "id": "status"}]
+
+
 def test_a_classification_pointer_names_its_field():
     result = fields(OLD, OLD, [("/classifications/~1customer_id", "classification_changed")])
     assert result.fields == {"/customer_id": ["classification_changed"]}

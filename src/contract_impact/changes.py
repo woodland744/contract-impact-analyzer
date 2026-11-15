@@ -76,7 +76,7 @@ def finding_field(path, known):
     `/name` is a field only when a contract declares it: `/owner` and `/retention` are metadata."""
     if path == "/*" or path == "":
         return None
-    if "<?" in path:
+    if "<?" in path or not path.startswith("/"):
         return "<unresolved>"
     parts = path.split("/")[1:]
     if len(parts) == 1:
