@@ -32,3 +32,13 @@ join. A field is reported as reaching a model only through the column that holds
 The streaming project compiles differently by `build_mode`. The fixture manifest is compiled in
 `full` mode with `run_id` `impact_fixture`, and every report states these values. Analysis under
 `incremental` and `backfill` needs a live database for dbt's introspection and is deferred.
+
+## What the analyzer does with it
+
+- A structural problem (unknown key, `binding_version` not the integer 1, a `contract` that is not the old contract's
+  `name`, a field in neither contract, a malformed name or an empty or non-string column list) exits 3 with
+  `invalid_binding`; the message names the rule and never the value.
+- An old field with no entry, and a binding to a source table the manifest lacks, are not input errors: they are reported as
+  unresolved (`unbound_field`, `unknown_source`) and make the result incomplete (exit 2) when the field changed.
+- A field of the new contract only, with no entry, is reported as not landed. `"not_landed"` says so explicitly.
+- The file's SHA-256 is in the report's `input_hashes`, and `compile_configuration` is echoed under `compile.configuration`.
