@@ -1,0 +1,33 @@
+# generated at 6ef4c7be99cb9e7f81758721f920df74e282dbc1 by: git log --diff-filter=A --reverse --format='%h %s' -- <path>
+== tests/test_changes.py
+83f09e0 test(m3): changed fields, the toolkit run and the binding (U9), before their code
+== src/contract_impact/changes.py
+e60d808 feat(m3): changed fields, the toolkit run and the binding (U9)
+== tests/test_toolkit_run.py
+83f09e0 test(m3): changed fields, the toolkit run and the binding (U9), before their code
+== src/contract_impact/toolkit_run.py
+e60d808 feat(m3): changed fields, the toolkit run and the binding (U9)
+== tests/test_binding.py
+83f09e0 test(m3): changed fields, the toolkit run and the binding (U9), before their code
+== src/contract_impact/binding.py
+e60d808 feat(m3): changed fields, the toolkit run and the binding (U9)
+== tests/test_impact.py
+c172759 feat(m3): the impact closure (U10)
+== src/contract_impact/impact.py
+c172759 feat(m3): the impact closure (U10)
+== tests/test_report.py
+96e3656 feat(m3): the report, the command and their tests (U10)
+== src/contract_impact/report.py
+96e3656 feat(m3): the report, the command and their tests (U10)
+== tests/test_cli.py
+96e3656 feat(m3): the report, the command and their tests (U10)
+== src/contract_impact/cli.py
+96e3656 feat(m3): the report, the command and their tests (U10)
+== tests/test_cases_e2e.py
+29243cf test(m3): all ten cases through the real command and determinism across seeds, zones and locales (U11)
+== tests/test_determinism.py
+29243cf test(m3): all ten cases through the real command and determinism across seeds, zones and locales (U11)
+== tests/test_release_checklist.py
+a341b02 docs(m3): README, report format, release checklist, decisions, and the M3 controls (U10, U11)
+== scripts/m3_controls.sh
+a341b02 docs(m3): README, report format, release checklist, decisions, and the M3 controls (U10, U11)

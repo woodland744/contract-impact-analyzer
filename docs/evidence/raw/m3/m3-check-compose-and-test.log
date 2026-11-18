@@ -1,0 +1,95 @@
+ Network dc-contract-impact-analyzer-run-ci-20261204t052910z-16a97d_default  Creating
+ Network dc-contract-impact-analyzer-run-ci-20261204t052910z-16a97d_default  Created
+stack baseline:
+dev f72f08755068f866bf3210c8b23d649ae9f67e9a7fe769b9745bf2764e0c8886 2026-12-04T05:29:12.001452886Z 0
+oracle 0011a16d5b37c90fdd74a522517a4d46a3f5351d8f0ae479c0d16717fd2db134 2026-12-04T05:29:12.307418046Z 0
+dev: 1.00 CPUs, 1280 MiB
+oracle: 0.20 CPUs, 256 MiB
+tools: 1.20 CPUs, 1536 MiB
+gen: 1.00 CPUs, 1024 MiB
+containers: 2 checked
+running dc total: 1.20 CPUs, 1536 MiB
+negative bind_outside_repo: failed as expected (volume etc binds /etc)
+negative cap_add: failed as expected (dev cap_add: ['NET_ADMIN'])
+negative docker_socket: failed as expected (dev mounts /var/run/docker.sock)
+negative gen_mounts: failed as expected (the gen service's mounts differ from the pinned set or its access modes)
+negative gen_network: failed as expected (gen must have network_mode none and no networks)
+negative host_network: failed as expected (dev network_mode: host)
+negative oracle_mounts: failed as expected (the oracle service's mounts differ from the pinned set or its access modes)
+negative over_budget: failed as expected (tools needs 1.20 CPUs and 5376 MiB (budget 3.00 CPUs, 5120 MiB))
+negative privileged: failed as expected (dev privileged: True)
+negative repo_mount: failed as expected (oracle mounts the repo root or a directory above it)
+negative swap_not_capped: failed as expected (dev memswap_limit 2684354560 != mem_limit 1342177280)
+negative unlabelled: failed as expected (service dev)
+negative user_mismatch: failed as expected (dev runs as '0:0', expected '1000:1000')
+negative container_replaced: failed as expected
+negative dirty_tree: failed as expected
+negative stack_not_running: failed as expected
+negative stale_image_tree: failed as expected
+check_compose: passed
+============================= test session starts ==============================
+platform linux -- Python 3.12.15, pytest-9.1.1, pluggy-1.7.0
+rootdir: /workspace
+configfile: pyproject.toml
+testpaths: tests
+collected 594 items
+
+tests/infra/test_check_compose.py ...................................... [  6%]
+........................................................................ [ 18%]
+..................................                                       [ 24%]
+tests/infra/test_evidence.py .........................                   [ 28%]
+tests/infra/test_oracle_hardening.py .......                             [ 29%]
+tests/test_binding.py ......................                             [ 33%]
+tests/test_binding_fixture.py ......                                     [ 34%]
+tests/test_canary.py .....                                               [ 35%]
+tests/test_cases_e2e.py ..............                                   [ 37%]
+tests/test_changes.py .................                                  [ 40%]
+tests/test_cli.py ....................                                   [ 43%]
+tests/test_determinism.py ...                                            [ 44%]
+tests/test_evidence_m1.py ...                                            [ 44%]
+tests/test_evidence_m2.py ..                                             [ 45%]
+tests/test_expectations_shape.py ....................................... [ 51%]
+..                                                                       [ 52%]
+tests/test_fixtures.py ......                                            [ 53%]
+tests/test_impact.py ...............                                     [ 55%]
+tests/test_lineage.py ........................................           [ 62%]
+tests/test_lineage_expected.py ...........................               [ 66%]
+tests/test_lineage_semantics.py ........................................ [ 73%]
+.....................                                                    [ 77%]
+tests/test_manifest.py ........................                          [ 81%]
+tests/test_manifest_fixture.py ...............                           [ 83%]
+tests/test_no_line_splitting.py ..............................           [ 88%]
+tests/test_queries.py ...........                                        [ 90%]
+tests/test_release_checklist.py ....                                     [ 91%]
+tests/test_replay.py ............                                        [ 93%]
+tests/test_report.py .........                                           [ 94%]
+tests/test_report_format.py ...                                          [ 95%]
+tests/test_text_hygiene.py ...                                           [ 95%]
+tests/test_toolkit_pin.py ...........                                    [ 97%]
+tests/test_toolkit_run.py ..............                                 [100%]
+
+======================== 594 passed in 92.48s (0:01:32) ========================
+dev: 1.00 CPUs, 1280 MiB
+oracle: 0.20 CPUs, 256 MiB
+tools: 1.20 CPUs, 1536 MiB
+gen: 1.00 CPUs, 1024 MiB
+containers: 2 checked
+running dc total: 1.20 CPUs, 1536 MiB
+negative bind_outside_repo: failed as expected (volume etc binds /etc)
+negative cap_add: failed as expected (dev cap_add: ['NET_ADMIN'])
+negative docker_socket: failed as expected (dev mounts /var/run/docker.sock)
+negative gen_mounts: failed as expected (the gen service's mounts differ from the pinned set or its access modes)
+negative gen_network: failed as expected (gen must have network_mode none and no networks)
+negative host_network: failed as expected (dev network_mode: host)
+negative oracle_mounts: failed as expected (the oracle service's mounts differ from the pinned set or its access modes)
+negative over_budget: failed as expected (tools needs 1.20 CPUs and 5376 MiB (budget 3.00 CPUs, 5120 MiB))
+negative privileged: failed as expected (dev privileged: True)
+negative repo_mount: failed as expected (oracle mounts the repo root or a directory above it)
+negative swap_not_capped: failed as expected (dev memswap_limit 2684354560 != mem_limit 1342177280)
+negative unlabelled: failed as expected (service dev)
+negative user_mismatch: failed as expected (dev runs as '0:0', expected '1000:1000')
+negative container_replaced: failed as expected
+negative dirty_tree: failed as expected
+negative stack_not_running: failed as expected
+negative stale_image_tree: failed as expected
+check_compose: passed

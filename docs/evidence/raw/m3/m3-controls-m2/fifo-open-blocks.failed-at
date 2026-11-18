@@ -1,0 +1,2 @@
+>           assert queries.read_file(str(fifo)) == (None, "unreadable")
+>       raise AssertionError("reading the pipe hung")

@@ -1,0 +1,1 @@
+>       assert result.assumptions == [entry("u", True, ["u"], ["t.k"], ["u.k"])]
