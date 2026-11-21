@@ -148,3 +148,27 @@ def test_two_conditions_at_once_follow_the_precedence_incomplete_beats_impact_be
     assert both.exit_code == 2 and both.impacted == {}
     quiet = run(["/emitted_at"], bound=binding(unbound=["/currency"]))
     assert quiet.exit_code == 0
+
+
+def test_an_unresolved_model_that_reads_a_reached_relation_by_its_name_is_on_the_path(tmp_path):
+    # a hard-coded relation, not a ref: the manifest's depends_on does not list fct_booking, the SQL does
+    manifest, results = planted(tmp_path, "model.booking_analytics.fee_rejection", 'select m.nope from "booking"."wh"."fct_booking" as m')
+    assert "model.booking_analytics.fct_booking" not in manifest.nodes["model:fee_rejection"].depends_on
+    result = run(["/status"], manifest=manifest, results=results)
+    assert (result.exit_code, result.complete) == (2, False)
+    assert "model:fee_rejection" in result.possibly
+    assert {"kind": "node", "id": "model:fee_rejection", "code": results["model:fee_rejection"].unresolved, "on_impacted_path": True} in result.unresolved
+
+
+def test_a_resolved_model_that_reads_a_reached_relation_by_its_name_is_reached(tmp_path):
+    manifest, results = planted(tmp_path, "model.booking_analytics.fee_rejection", 'select m.status from "booking"."wh"."fct_booking" as m')
+    result = run(["/status"], manifest=manifest, results=results)
+    assert result.impacted["model:fee_rejection"]["columns"] == {"status": {"/status": "direct"}}
+
+
+def test_a_model_whose_relations_cannot_be_known_is_on_the_path_of_every_landed_change(tmp_path):
+    manifest, results = planted(tmp_path, "model.booking_analytics.fee_rejection", "select from from")
+    assert results["model:fee_rejection"].relations is None
+    result = run(["/status"], manifest=manifest, results=results)
+    assert (result.exit_code, result.complete) == (2, False) and "model:fee_rejection" in result.possibly
+    assert run(["/channel"], manifest=manifest, results=results).exit_code == 0     # nothing lands: nothing can reach it
