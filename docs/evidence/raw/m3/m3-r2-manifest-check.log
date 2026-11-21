@@ -1,0 +1,15 @@
+compile_manifest: wrote /gen/out/run.dTpik2/manifest.json (659937 bytes)
+--- isolation.json
+{"connect_error": "OSError ENETUNREACH", "connect_probe": "192.0.2.1:5432", "interfaces": ["lo"]}
+--- cgroup.json (memory.events of the generator's own container, read after dbt)
+{"high": 0, "low": 0, "max": 0, "oom": 0, "oom_group_kill": 0, "oom_kill": 0}
+--- dbt-stdout.log
+06:11:33  Running with dbt=1.12.5
+06:11:33  Registered adapter: postgres=1.11.0
+06:11:35  Found 19 models, 13 data tests, 8 sources, 493 macros
+06:11:35  
+06:11:35  Concurrency: 1 threads (target='gen')
+06:11:35  
+--- fresh manifest sha256 74d7569f3a09c4e70b364970c8da7abcc8a76dda4ab6e5028780542682c62085
+--- committed manifest sha256 74d7569f3a09c4e70b364970c8da7abcc8a76dda4ab6e5028780542682c62085
+gen_manifest: manifest-check passed (byte for byte)

@@ -1,0 +1,25 @@
+F
+=================================== FAILURES ===================================
+_ test_neither_a_keyboard_interrupt_nor_a_system_exit_escapes_with_python_codes _
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x7497658e3dd0>
+capsys = <_pytest.capture.CaptureFixture object at 0x7497658e3b60>
+
+    def test_neither_a_keyboard_interrupt_nor_a_system_exit_escapes_with_python_codes(monkeypatch, capsys):
+        for exc in (KeyboardInterrupt(), SystemExit(1), SystemExit(2), SystemExit("text")):
+            def boom(args, exc=exc):
+                raise exc
+    
+            monkeypatch.setattr(command, "analyze", boom)
+>           assert command.main(["a", "b", "--manifest", "m", "--binding", "b"]) == 3
+E           AssertionError: assert 1 == 3
+E            +  where 1 = <function main at 0x749765944540>(['a', 'b', '--manifest', 'm', '--binding', 'b'])
+E            +    where <function main at 0x749765944540> = command.main
+
+tests/test_cli.py:95: AssertionError
+----------------------------- Captured stdout call -----------------------------
+contract-impact 0.1.0: ERROR (exit 3): analysis: internal_error (KeyboardInterrupt)
+=========================== short test summary info ============================
+FAILED tests/test_cli.py::test_neither_a_keyboard_interrupt_nor_a_system_exit_escapes_with_python_codes
+!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+1 failed in 0.19s
