@@ -139,3 +139,18 @@ def test_the_toolkit_gets_no_environment_beyond_what_it_needs(tmp_path, monkeypa
                      "'tool_version': '0.1.0'}))\n", "utf-8")
     result = run(BASELINE, COMPATIBLE, workdir=str(tmp_path), command=[sys.executable, "-I", str(probe)])
     assert result.findings == [("/x", "env_lang_path_tz")]
+
+
+@pytest.mark.parametrize(("name", "content", "code"), [
+    ("latin.contract.yaml", b"name: caf\xe9\n", "invalid_utf8"),
+    ("dup.contract.yaml", b"name: a\nname: b\n", "duplicate_key"),
+    ("deep.contract.json", b"[" * 5000 + b"]" * 5000, "too_deep"),
+])
+def test_a_contract_that_does_not_parse_names_its_role_and_the_loaders_code_before_the_toolkit_runs(tmp_path, name, content, code):
+    bad = tmp_path / name
+    bad.write_bytes(content)
+    for role, args in (("old", (bad, COMPATIBLE)), ("new", (BASELINE, bad))):
+        with pytest.raises(AnalysisError) as caught:
+            run(*args, workdir=str(tmp_path), command=[sys.executable, "-I", "-c", "raise SystemExit(99)"])
+        assert (caught.value.role, caught.value.code) == (role, code)
+    assert not [p for p in tmp_path.iterdir() if p.name.startswith("contract-impact-")]

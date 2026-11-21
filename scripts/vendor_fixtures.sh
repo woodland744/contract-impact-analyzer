@@ -11,7 +11,7 @@ set -euo pipefail
 shopt -s inherit_errexit
 
 repo=$(cd "$(dirname "$0")/.." && pwd)
-releases=${CIA_RELEASES:-/media/demi0/work/Jobs/Releases/DC}
+releases=${CIA_RELEASES:?set CIA_RELEASES to the directory holding the released DC repositories (streaming-reference-platform, data-contracts-toolkit)}
 streaming="$releases/streaming-reference-platform"
 refresh=no
 case "${1:-}" in

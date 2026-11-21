@@ -66,6 +66,8 @@ An output alias named in `ORDER BY`, `GROUP BY` or `DISTINCT ON` counts as visit
 
 - The order of a derived table or CTE is not tracked: `select ... from (select ... order by y) d limit 5` and
   `array_agg(d.x)` over such a table drop `y` (SQL leaves that order unspecified, PostgreSQL in practice keeps it).
+- A few constructs are rejected conservatively and make the node unresolved (never silently resolved): `IN (VALUES ...)`,
+  `::regclass` casts and composite field access such as `(b).field`.
 - `LIMIT` without `ORDER BY` returns arbitrary rows, so no column decides which rows survive; nothing is attributed to it.
 - The node-kind classification (above) finds reference-bearing sqlglot kinds by name pattern, so a new sqlglot kind whose name
   matches none of the patterns would not be flagged by that test. sqlglot is pinned to one exact version

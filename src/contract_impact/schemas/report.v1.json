@@ -22,9 +22,10 @@
         "complete": {"type": "boolean"},
         "toolkit": {
           "type": "object", "additionalProperties": false,
-          "required": ["decision", "exit_code", "tool_version", "findings"],
+          "required": ["decision", "compatible", "exit_code", "tool_version", "findings"],
           "properties": {
             "decision": {"enum": ["compatible", "incompatible", "review_required"]},
+            "compatible": {"type": "boolean"},
             "exit_code": {"enum": [0, 1, 2]},
             "tool_version": {"type": "string", "pattern": "^[0-9A-Za-z.+-]{1,32}$"},
             "findings": {"type": "array", "items": {

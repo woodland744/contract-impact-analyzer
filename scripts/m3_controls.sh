@@ -87,5 +87,43 @@ control checklist-row-flipped docs/release-checklist.md \
   tests/test_release_checklist.py::test_every_requirement_and_example_has_its_pinned_status \
   'assert mismatches(DOC.read_text("utf-8"), EXPECTED) == []' "${compose_env[@]}"
 
+# Review round 2: a hard-coded relation in an unresolved model is not looked at (only the manifest's depends_on is)
+control sql-relations-ignored-for-the-path src/contract_impact/impact.py \
+  '            reads = None if lineage.relations is None else reads | set(lineage.relations)' \
+  '            reads = None if lineage.relations is None else reads' \
+  "$IMP::test_an_unresolved_model_that_reads_a_reached_relation_by_its_name_is_on_the_path" \
+  'assert (result.exit_code, result.complete) == (2, False)' "${compose_env[@]}"
+
+# An unknown relation hides the known ones a node also reads
+control unknown-relation-hides-known-ones src/contract_impact/lineage.py \
+  '            complete = False' \
+  '            return set(), False' \
+  tests/test_queries.py::test_an_unknown_relation_does_not_hide_the_known_ones_the_query_also_reads \
+  'assert found["query:mixed.sql"].unresolved == "unknown_relation" and found["query:mixed.sql"].relations == {"published_fct_booking"}' "${compose_env[@]}"
+
+# A contract is not parsed before the toolkit runs, so its loader error is reported as the toolkit's
+control contract-parsed-after-the-toolkit src/contract_impact/toolkit_run.py \
+  '            documents[role] = parser.parse(data, suffix[1:])' \
+  '            documents[role] = {}' \
+  "tests/test_toolkit_run.py::test_a_contract_that_does_not_parse_names_its_role_and_the_loaders_code_before_the_toolkit_runs[latin.contract.yaml-name: caf\\xe9\\n-invalid_utf8]" \
+  'assert (caught.value.role, caught.value.code) == (role, code)' "${compose_env[@]}"
+
+# The warning for a toolkit decision that is not compatible dropped
+control toolkit-warning-dropped src/contract_impact/report.py \
+  '    if not toolkit["compatible"]:' \
+  '    if False:' \
+  tests/test_cli.py::test_a_change_the_toolkit_does_not_call_compatible_is_warned_about_directly_after_the_headline \
+  'assert lines[1] == (' "${compose_env[@]}"
+
+# The README's commands are run and their exit codes compared (the real commands, in the clone)
+clone_control readme-exit-code-differs README.md \
+  'tests/cases/status-enum-added/new.contract.yaml --manifest' \
+  'tests/cases/emitted-at-pattern/new.contract.yaml --manifest' \
+  'FAIL: command 1 exits 0, the README documents 1' bash scripts/check_readme.sh
+clone_control readme-command-cannot-run README.md \
+  'contract-impact fixtures/contracts/booking-event.baseline.contract.yaml fixtures/contracts/examples/compatible/' \
+  'contract-impacts fixtures/contracts/booking-event.baseline.contract.yaml fixtures/contracts/examples/compatible/' \
+  'FAIL: command 2 exits' bash scripts/check_readme.sh
+
 [ "$failures" -eq 0 ] || { echo "m3_controls: $failures control(s) did not fail as required" >&2; exit 1; }
 echo "m3_controls: passed (every mutation failed its guarding test at the assertion under test)"

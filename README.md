@@ -11,20 +11,37 @@ change can reach nothing.
 
 ## Install and run
 
-Everything runs in Docker; the host needs only Docker and git.
+Everything runs in Docker; the host needs only Docker, Compose and git. Build the images with `make build` (not `docker
+compose build dev`, which labels the image `jobs.tree=unbuilt` and makes the compose check fail until `make build` is run
+again). The command is `contract-impact`, installed in the `dev` image; the repository is mounted at `/workspace`, so **every
+input must sit inside this repository** (paths are relative to it). These commands run as shown; `scripts/check_readme.sh`
+(`make readme-check`, part of `make ci`) runs each `$` line below verbatim and compares its exit code with the one written
+after `# exit`:
 
-    docker compose build dev
-    docker compose run --rm dev contract-impact OLD.contract.yaml NEW.contract.yaml \
-        --manifest manifest.json --binding binding.json \
-        [--queries DIR] [--indicators indicators.yaml] [--format human|json] [--output FILE]
+    $ docker compose run --rm dev contract-impact fixtures/contracts/booking-event.baseline.contract.yaml tests/cases/status-enum-added/new.contract.yaml --manifest fixtures/streaming/manifest.json --binding fixtures/streaming/binding.json --queries fixtures/streaming/sql/metrics --indicators fixtures/contracts/quality-indicators.yaml # exit 1
+    $ docker compose run --rm dev contract-impact fixtures/contracts/booking-event.baseline.contract.yaml fixtures/contracts/examples/compatible/booking-event.contract.yaml --manifest fixtures/streaming/manifest.json --binding fixtures/streaming/binding.json --indicators fixtures/contracts/quality-indicators.yaml --format json # exit 0
 
-`make ci` runs the whole local pipeline (compose check, tests, oracle check, manifest drift check). `make controls M=m3`
-runs the mutation controls. The dev image installs the vendored toolkit wheel by hash (`requirements.lock`) and sqlglot
-30.37.0; the runtime has no dbt. Only the manifest generator (`make manifest`) uses it.
+The first is a new `status` value: the toolkit says compatible, yet the change reaches a fact table, a mart, an
+`accepted_values` test and five dashboard queries (exit 1). The second adds an optional `channel` that no model reads
+(exit 0). Options: `--manifest M` and `--binding B` (required), `--queries DIR`, `--indicators F`, `--format human|json`
+(default human) and `--output FILE` (written atomically).
 
 Inputs: the old and new contract envelopes (toolkit format), a compiled dbt manifest (schema v12), a binding file
 (`docs/binding.md`), optionally a directory of `.sql` query files (psycopg named parameters accepted) and the indicator
-manifest the toolkit needs for contracts that list quality indicators. No network access is used.
+manifest the toolkit needs for contracts that list quality indicators. No network access is used. `make ci` runs the whole
+local pipeline (compose check, tests, oracle check, manifest drift check, README commands); `make controls M=m3` runs the
+mutation controls. The dev image installs the vendored toolkit wheel by hash (`requirements.lock`) and sqlglot 30.37.0; the
+runtime has no dbt. Only the manifest generator (`make manifest`) uses it.
+
+## Using it in CI
+
+The exit code reports **downstream reach only**. A change the toolkit calls incompatible that reaches nothing downstream
+exits 0 (the toolkit, not this tool, judges compatibility), so a CI step that gates only on this exit code lets a breaking
+change through. Gate compatibility separately: run the toolkit's own check, or fail on the toolkit's verdict in this report.
+The human text prints a `WARNING` line right after its headline whenever the decision is not `compatible`, and the JSON
+carries `toolkit.compatible`. This one-liner fails (exit 1) unless the toolkit says compatible:
+
+    $ docker compose run --rm dev sh -c 'contract-impact fixtures/contracts/booking-event.baseline.contract.yaml fixtures/contracts/examples/breaking/booking-event.contract.yaml --manifest fixtures/streaming/manifest.json --binding fixtures/streaming/binding.json --indicators fixtures/contracts/quality-indicators.yaml --format json | grep -q compatible.:.true' # exit 1
 
 ## Exit codes
 

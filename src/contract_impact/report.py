@@ -40,7 +40,8 @@ def build_report(run, manifest, binding, impact, hashes, ignored_queries=0):
     report = {
         "impact_version": IMPACT_VERSION, "tool_version": __version__,
         "outcome": OUTCOMES[impact.exit_code], "exit_code": impact.exit_code, "complete": impact.complete,
-        "toolkit": {"decision": run.decision, "exit_code": run.exit_code, "tool_version": run.tool_version,
+        "toolkit": {"decision": run.decision, "compatible": run.decision == "compatible", "exit_code": run.exit_code,
+                    "tool_version": run.tool_version,
                     "findings": [{"path": path, "code": code} for path, code in run.findings]},
         "compile": {"dbt_version": manifest.compile_info.get("dbt_version"), "manifest_schema": manifest.compile_info["schema"],
                     "configuration": dict(binding.configuration)},
@@ -93,6 +94,9 @@ def render_human(report):
     lines = [f"contract-impact {report['tool_version']}: {report['outcome'].upper()} (exit {report['exit_code']}), "
              f"{'complete' if report['complete'] else 'INCOMPLETE'}"]
     toolkit = report["toolkit"]
+    if not toolkit["compatible"]:
+        lines.append(f"WARNING: the toolkit says {e(toolkit['decision'])} (exit {toolkit['exit_code']}); this exit code reports "
+                     "downstream reach only, so gate compatibility separately.")
     lines.append(f"Toolkit {e(toolkit['tool_version'])} says: {e(toolkit['decision'])} (exit {toolkit['exit_code']}); "
                  + (", ".join(f"{e(f['code'])} at {e(f['path'] or '(whole record)')}" for f in toolkit["findings"]) or "no findings"))
     compiled = report["compile"]

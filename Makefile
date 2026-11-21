@@ -27,7 +27,7 @@ REPEAT ?= 20
 
 .PHONY: help build down facts check-compose check-compose-steps test test-steps test-host test-host-steps \
 	stack-work-steps manifest manifest-steps manifest-check manifest-check-steps oracle-check oracle-check-steps \
-	repeat repeat-steps controls controls-steps evidence-header evidence-header-steps ci ci-steps lock vendor \
+	repeat repeat-steps readme-check readme-check-steps controls controls-steps evidence-header evidence-header-steps ci ci-steps lock vendor \
 	pytest pytest-steps py py-steps collect collect-steps
 
 help:
@@ -86,6 +86,12 @@ oracle-check:
 oracle-check-steps:
 	$(EXCLUSIVE) --starts oracle oracle-check -- $(COMPOSE) run --rm --no-deps oracle
 
+# Every command the README shows, run verbatim, each exit code compared with the documented one.
+readme-check:
+	$(RUN_PROJECT) readme readme-check-steps
+readme-check-steps:
+	$(EXCLUSIVE) readme-check -- bash scripts/check_readme.sh README.md
+
 # The manifest generator: no network (KTD5). `manifest` installs, `manifest-check` compares bytes.
 manifest:
 	$(RUN_PROJECT) manifest manifest-steps
@@ -117,8 +123,9 @@ ci-steps: build
 	$(MAKE) test-host-steps
 	$(MAKE) oracle-check-steps
 	$(MAKE) manifest-check-steps
+	$(MAKE) readme-check-steps
 	$(MAKE) evidence-header-steps FACTS=$(FACTS) STAMP=$(STAMP) HEADER_FACTS=$(FACTS)-stack-after \
-		CHECKS="--check check-compose=passed --check test=passed --check test-host=passed --check oracle-check=passed --check manifest-check=passed"
+		CHECKS="--check check-compose=passed --check test=passed --check test-host=passed --check oracle-check=passed --check manifest-check=passed --check readme-check=passed"
 
 # Both locks, resolved for the image's platform in a capped, labelled one-off of the pinned base
 # image (no dev image needed, so a fresh clone can lock before its first build).

@@ -25,6 +25,10 @@ COPY requirements.lock /tmp/requirements.lock
 COPY vendor/ /tmp/vendor/
 RUN cd /tmp && pip install --no-cache-dir --require-hashes -r /tmp/requirements.lock \
  && rm -rf /tmp/requirements.lock /tmp/vendor
+# The analyzer runs from the mounted repo (src/ on the path) through the command the README shows.
+ENV PYTHONPATH=/workspace/src
+RUN printf '#!/bin/sh\nexec python -m contract_impact "$@"\n' > /usr/local/bin/contract-impact \
+ && chmod 0755 /usr/local/bin/contract-impact
 WORKDIR /workspace
 USER ${UID}:${GID}
 

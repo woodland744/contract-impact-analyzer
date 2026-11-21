@@ -108,8 +108,18 @@ def node_hits(manifest, results, reached):
 
 
 def dependencies(manifest, results):
-    """{node key: set of relation names it reads, or None when unknown} for every model, test and query."""
-    found = {key: {relation_name(d) for d in node.depends_on} for key, node in manifest.nodes.items()}
+    """{node key: set of relation names it reads, or None when they cannot be known} for every model, test and query.
+
+    A model or test reads what the manifest says it depends on plus every relation its SQL names (a hard-coded relation is
+    not in `depends_on`). A node whose SQL could not be read far enough to know its relations reads, as far as anyone can
+    tell, anything: None."""
+    found = {}
+    for key, node in manifest.nodes.items():
+        reads = {relation_name(d) for d in node.depends_on}
+        lineage = results.get(key)
+        if lineage is not None:
+            reads = None if lineage.relations is None else reads | set(lineage.relations)
+        found[key] = reads
     for key, lineage in results.items():
         if key.startswith("query:"):
             found[key] = None if lineage.relations is None else set(lineage.relations)

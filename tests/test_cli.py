@@ -144,3 +144,26 @@ def test_human_output_is_the_default_and_names_the_exit(cli, case_path):
     result = cli(*standard(case_path("status-enum-added"), fmt="human"))
     assert result.code == 1 and result.out.startswith("contract-impact 0.1.0: IMPACT (exit 1), complete")
     assert "Assumptions (2 left joins assumed" in result.out and "assumes at most one match" in result.out
+
+
+def test_a_change_the_toolkit_does_not_call_compatible_is_warned_about_directly_after_the_headline(cli):
+    from helpers import FIXTURES
+
+    breaking = FIXTURES / "contracts" / "examples" / "breaking" / "booking-event.contract.yaml"
+    result = cli(*standard(breaking, fmt="human"))
+    lines = result.out.split("\n")
+    assert result.code == 0 and lines[0] == "contract-impact 0.1.0: NO_IMPACT (exit 0), complete"
+    assert lines[1] == ("WARNING: the toolkit says incompatible (exit 1); this exit code reports downstream reach only, "
+                        "so gate compatibility separately.")
+    assert cli(*standard(breaking)).json()["toolkit"]["compatible"] is False
+
+
+def test_a_compatible_change_has_no_warning_and_says_so_in_the_json(cli, case_path):
+    result = cli(*standard(case_path("status-enum-added"), fmt="human"))
+    assert "WARNING" not in result.out
+    assert cli(*standard(case_path("status-enum-added"))).json()["toolkit"]["compatible"] is True
+
+
+def test_the_review_required_decision_is_warned_about_too(cli, case_path):
+    result = cli(*standard(case_path("emitted-at-pattern"), fmt="human"))
+    assert result.out.split("\n")[1].startswith("WARNING: the toolkit says review_required (exit 2); ")

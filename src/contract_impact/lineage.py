@@ -587,12 +587,16 @@ def table_nodes(tree):
 
 
 def read_relations(tree, resolve_leaf):
-    """The relation names the tree reads; Unresolved(unknown_relation) for any that does not resolve."""
-    found = set()
+    """(the relation names the tree reads that resolve, whether every relation resolved)."""
+    found, complete = set(), True
     for table in table_nodes(tree):
-        relation, _ = resolve_leaf(table.db, table.name)
-        found.add(relation)
-    return found
+        try:
+            relation, _ = resolve_leaf(table.db, table.name)
+        except Unresolved:
+            complete = False
+        else:
+            found.add(relation)
+    return found, complete
 
 
 def build_schema(names_by_relation):
@@ -734,7 +738,9 @@ def analyze_sql(sql, resolve_leaf, names_by_relation):
     relations = None
     try:
         statement = parse_one(sql)
-        relations = read_relations(statement, resolve_leaf)
+        relations, every_relation_resolves = read_relations(statement, resolve_leaf)
+        if not every_relation_resolves:
+            raise Unresolved(UNKNOWN_RELATION)
         tree = qualified(statement.copy(), build_schema(names_by_relation))
         scope = build_scope(tree)
         walker = Walker(resolve_leaf)

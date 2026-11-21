@@ -47,7 +47,7 @@ def test_the_assumptions_section_and_the_standing_notices_are_always_present(sam
 
 def test_the_schema_refuses_an_extra_key_a_wrong_type_and_a_wrong_exit_code(sample):
     for mutate in (lambda r: r.update(extra=1), lambda r: r.update(exit_code=3), lambda r: r.update(impact_version=2),
-                   lambda r: r["impacted"][0].update(kind="other"), lambda r: r["input_hashes"].update(old="md5:1"),
+                   lambda r: r["impacted"][0].update(kind="other"), lambda r: r["toolkit"].pop("compatible"), lambda r: r["input_hashes"].update(old="md5:1"),
                    lambda r: r.pop("assumptions")):
         broken = copy.deepcopy(sample)
         mutate(broken)

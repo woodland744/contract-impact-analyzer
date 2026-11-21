@@ -51,7 +51,13 @@ def write(directory, name, data):
 def test_a_query_that_reads_an_unknown_relation_is_unresolved_with_its_code(tmp_path):
     write(tmp_path, "bad.sql", "select u.x from public.unknown as u")
     found, _ = load(tmp_path)
-    assert found["query:bad.sql"].unresolved == "unknown_relation" and found["query:bad.sql"].relations is None
+    assert found["query:bad.sql"].unresolved == "unknown_relation" and found["query:bad.sql"].relations == set()
+
+
+def test_an_unknown_relation_does_not_hide_the_known_ones_the_query_also_reads(tmp_path):
+    write(tmp_path, "mixed.sql", "select u.x, m.status from public.unknown as u join published.fct_booking as m on m.booking_id = u.x")
+    found, _ = load(tmp_path)
+    assert found["query:mixed.sql"].unresolved == "unknown_relation" and found["query:mixed.sql"].relations == {"published_fct_booking"}
 
 
 def test_a_symlinked_file_a_file_that_is_not_utf8_and_a_file_over_a_mebibyte_are_reported_with_codes(tmp_path):

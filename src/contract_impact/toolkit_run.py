@@ -86,6 +86,13 @@ def run_toolkit(old, new, indicators=None, *, command=None, timeout=TIMEOUT_SECO
     inputs = {"old": read_input(old, "old"), "new": read_input(new, "new")}
     if indicators is not None:
         inputs["indicators"] = read_input(indicators, "indicators")
+    documents = {}
+    for role in ("old", "new"):  # the loader's own errors name the input before the toolkit sees it
+        data, suffix = inputs[role]
+        try:
+            documents[role] = parser.parse(data, suffix[1:])
+        except parser.InputError as exc:
+            raise AnalysisError(role, exc.code) from None
     private = tempfile.mkdtemp(prefix="contract-impact-", dir=workdir)
     try:
         paths = {}
@@ -111,10 +118,6 @@ def run_toolkit(old, new, indicators=None, *, command=None, timeout=TIMEOUT_SECO
             raise AnalysisError("contracts", "envelope_invalid")
         if decision == "error":
             raise AnalysisError(ROLE, "toolkit_error")
-        try:
-            documents = {role: parser.parse(inputs[role][0], inputs[role][1][1:]) for role in ("old", "new")}
-        except parser.InputError:
-            raise AnalysisError("contracts", "envelope_invalid") from None
         return ToolkitRun(decision, code, version, [(p, c) for p, c, _ in findings],
                           {role: sha256(data) for role, (data, _) in inputs.items()}, documents["old"], documents["new"])
     finally:

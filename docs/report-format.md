@@ -16,7 +16,7 @@ inputs give the same bytes whatever the hash seed, time zone, locale or working 
 
 The worst wins in the order 3, 2, 1, 0. Python's own exit codes never escape: an argument error (argparse's 2) and an
 uncaught exception (Python's 1) are both reported as 3. A toolkit verdict never changes the exit code: a breaking change
-that reaches nothing exits 0, because the toolkit, not this tool, judges compatibility. Assumptions never change it either.
+that reaches nothing exits 0, because the toolkit, not this tool, judges compatibility (gate compatibility separately: README, "Using it in CI"). Assumptions never change it either.
 
 ## Fields
 
@@ -26,7 +26,7 @@ that reaches nothing exits 0, because the toolkit, not this tool, judges compati
 | `tool_version` | this tool's version |
 | `outcome` | `no_impact`, `impact`, `incomplete` or `error` |
 | `exit_code`, `complete` | as above; `complete` is false when anything on the impacted path is unresolved |
-| `toolkit` | the toolkit's `decision`, `exit_code`, `tool_version` and `findings` (`path`, `code`), repeated unchanged |
+| `toolkit` | the toolkit's `decision`, `compatible` (true only for `compatible`), `exit_code`, `tool_version` and `findings` (`path`, `code`), repeated unchanged; the human text prints a `WARNING` line after the headline when `compatible` is false |
 | `compile` | the dbt version and manifest schema, and the compile `configuration` declared in the binding; only that configuration was analysed |
 | `changed_fields` | each changed field with its `evidence` (`definition`, `required`, a toolkit finding code, `whole_record`) and where it `landing`s: `columns` (listed), `not_landed`, `unresolved` or `undeclared` |
 | `impacted` | each reached node (`model:`, `test:` or `query:`) with its reached columns and, for each, the fields that reach it and whether `direct` or `indirect`; a path is direct only when every hop is |
@@ -73,6 +73,8 @@ source raises a code that is not in the table.
 | `parse_error` | unresolved node | the SQL does not parse |
 | `unknown_relation` | unresolved node | a relation is neither a manifest node nor a bound source |
 | `unexpandable_star` | unresolved node | a `*` cannot be expanded from resolved columns |
+| `unknown_column` | unresolved node | a column reference names a column its relation does not have |
+| `unsupported_construct` | unresolved node | SQL outside the supported subset (`docs/supported-sql.md`) |
 | `ambiguous_column` | unresolved node | an unqualified column could come from several relations |
 | `not_a_query` | unresolved node | the compiled code is not a query |
 | `unbound_field` | unresolved field | an old field has no binding entry |

@@ -7,9 +7,10 @@ REPO = Path(__file__).resolve().parents[1]
 DOC = (REPO / "docs" / "report-format.md").read_text("utf-8")
 SOURCE = {p: p.read_text("utf-8") for p in (REPO / "src" / "contract_impact").glob("*.py")}
 RAISED = re.compile(r'AnalysisError\([^,()]+,\s*"([a-z_]+)"')
-# Unresolved codes are produced as plain strings by the lineage engine, the query reader and the closure.
-UNRESOLVED = {"parse_error", "unknown_relation", "unexpandable_star", "ambiguous_column", "not_a_query", "symlink",
-              "not_utf8", "too_large", "unreadable", "unbound_field", "unknown_source", "field_name_unsupported"}
+# The engine's reason codes are read from its constants; the others are produced as plain strings by the query reader and
+# the closure.
+ENGINE_CODES = set(re.findall(r'^[A-Z_]+ = "([a-z_]+)"$', SOURCE[REPO / "src" / "contract_impact" / "lineage.py"], re.MULTILINE))
+UNRESOLVED = ENGINE_CODES | {"symlink", "not_utf8", "too_large", "unreadable", "unbound_field", "unknown_source", "field_name_unsupported"}
 TABLE = re.compile(r"^\| `([a-z0-9_]+)` \|", re.MULTILINE)
 
 
@@ -26,6 +27,11 @@ def test_every_raised_or_reported_code_is_documented_and_every_documented_code_i
     codes = raised() | UNRESOLVED
     assert codes - documented(DOC) == set()
     assert documented(DOC) - codes == set()
+
+
+def test_the_engine_codes_are_the_seven_it_defines():
+    assert ENGINE_CODES == {"parse_error", "not_a_query", "unknown_relation", "unexpandable_star", "ambiguous_column",
+                            "unknown_column", "unsupported_construct"}
 
 
 def test_each_unresolved_code_occurs_in_the_source():
