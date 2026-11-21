@@ -1,0 +1,27 @@
+bash scripts/run_project.sh test test-steps
+run_project: dc-contract-impact-analyzer-run-test-20261204t061532z-9ad4a0
+make[1]: Entering directory '/work/projects/cia-fresh-m3'
+test -d docs/evidence/raw/facts-20261204T061532Z || bash scripts/docker_facts.sh docs/evidence/raw/facts-20261204T061532Z
+bash scripts/run_exclusive.sh test -- docker compose run --rm --no-deps dev env CIA_FACTS=docs/evidence/raw/facts-20261204T061532Z python -m pytest
+.....................                                                    [ 76%]
+tests/test_m3_real_cases.py ..                                           [ 76%]
+tests/test_manifest.py ........................                          [ 80%]
+tests/test_manifest_fixture.py ...............                           [ 83%]
+tests/test_no_line_splitting.py ..............................           [ 88%]
+tests/test_queries.py ............                                       [ 90%]
+tests/test_release_checklist.py ....                                     [ 90%]
+tests/test_replay.py ............                                        [ 92%]
+tests/test_report.py .........                                           [ 94%]
+tests/test_report_format.py ....                                         [ 94%]
+tests/test_text_hygiene.py ...                                           [ 95%]
+tests/test_toolkit_pin.py ...........                                    [ 97%]
+tests/test_toolkit_run.py .................                              [100%]
+
+======================= 609 passed in 103.29s (0:01:43) ========================
+budget: 1.00 CPUs and 1280 MiB with the start (budget 3.00 CPUs, 5120 MiB)
+log: /work/projects/cia-fresh-m3/docs/evidence/raw/test-20261204T061533Z.log
+exit: 0
+make[1]: Leaving directory '/work/projects/cia-fresh-m3'
+run_project: tearing down dc-contract-impact-analyzer-run-test-20261204t061532z-9ad4a0
+teardown: project dc-contract-impact-analyzer-run-test-20261204t061532z-9ad4a0 has no containers, networks or volumes left
+run_project: dc-contract-impact-analyzer-run-test-20261204t061532z-9ad4a0 torn down (exit 0); run exit 0
