@@ -1,0 +1,19 @@
+F
+=================================== FAILURES ===================================
+__________________ test_normalise_fixes_every_volatile_field ___________________
+
+    def test_normalise_fixes_every_volatile_field():
+        result = json.loads(normalise_manifest.normalise(raw_manifest()))
+        assert result["metadata"] == normalise_manifest.FIXED_METADATA
+>       assert result["nodes"] == {"a": {"created_at": 0}} and result["macros"] == {"m": {"created_at": 0}}
+E       AssertionError: assert ({'a': {'creat... 'rewritten'}} == {'a': {'created_at': 0}}
+E         
+E         Differing items:
+E         {'a': {'created_at': 0, 'name': 'rewritten'}} != {'a': {'created_at': 0}}
+E         Use -v to get more diff)
+
+tests/test_manifest_fixture.py:114: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_manifest_fixture.py::test_normalise_fixes_every_volatile_field
+!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+1 failed in 0.04s

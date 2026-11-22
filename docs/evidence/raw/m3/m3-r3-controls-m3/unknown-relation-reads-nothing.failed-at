@@ -1,0 +1,2 @@
+>       judge(run(manifest, analyse(manifest)), KEY, outcome)
+>       assert (result.exit_code, result.complete) == OUTCOME[outcome], (result.exit_code, result.unresolved)

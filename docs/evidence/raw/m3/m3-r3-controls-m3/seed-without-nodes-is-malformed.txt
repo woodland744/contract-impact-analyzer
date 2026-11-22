@@ -1,0 +1,42 @@
+F
+=================================== FAILURES ===================================
+_____ test_a_seed_that_has_no_depends_on_nodes_is_read_and_changes_nothing _____
+
+tmp_path = PosixPath('/tmp/pytest-of-app/pytest-0/test_a_seed_that_has_no_depend0')
+
+    def test_a_seed_that_has_no_depends_on_nodes_is_read_and_changes_nothing(tmp_path):
+        raw = json.loads(json.dumps(RAW))
+        raw["nodes"]["seed.booking_analytics.country_codes"] = seed("country_codes")
+>       manifest = load(tmp_path, raw)
+                   ^^^^^^^^^^^^^^^^^^^
+
+tests/test_path_matrix.py:181: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+tests/test_path_matrix.py:72: in load
+    return reader.load_manifest(str(path))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+src/contract_impact/manifest.py:158: in load_manifest
+    key, node = read_node(unique_id, raw_nodes[unique_id])
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+unique_id = 'seed.booking_analytics.country_codes'
+node = {'resource_type': 'seed', 'name': 'country_codes', 'unique_id': 'seed.booking_analytics.country_codes', 'package_name': 'booking_analytics', ...}
+
+    def read_node(unique_id, node):
+        if not isinstance(node, dict) or not isinstance(unique_id, str):
+            raise malformed()
+        key = short_key(node)
+        kind = node["resource_type"]
+        materialized = (node.get("config") or {}).get("materialized") if isinstance(node.get("config"), dict) else None
+        # a seed's depends_on holds macros only: no "nodes" key means no nodes
+        depends = node["depends_on"].get("nodes") if isinstance(node.get("depends_on"), dict) else []
+        if not isinstance(depends, list) or not all(isinstance(item, str) for item in depends):
+>           raise malformed()
+E           contract_impact.errors.AnalysisError: manifest: manifest_malformed
+
+src/contract_impact/manifest.py:87: AnalysisError
+=========================== short test summary info ============================
+FAILED tests/test_path_matrix.py::test_a_seed_that_has_no_depends_on_nodes_is_read_and_changes_nothing
+!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+1 failed in 0.18s

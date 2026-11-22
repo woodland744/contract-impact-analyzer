@@ -1,0 +1,1 @@
+>           assert command.main(["a", "b", "--manifest", "m", "--binding", "b"]) == 3

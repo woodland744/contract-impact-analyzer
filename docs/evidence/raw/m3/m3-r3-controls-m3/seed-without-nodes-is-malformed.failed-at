@@ -1,0 +1,2 @@
+>       manifest = load(tmp_path, raw)
+>           raise malformed()
