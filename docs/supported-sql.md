@@ -80,6 +80,15 @@ An output alias named in `ORDER BY`, `GROUP BY` or `DISTINCT ON` counts as visit
   later join condition or a subquery reads its right side) is not listed: nothing is assumed there. The assumption changes
   neither the exit code nor completeness. Joins inside CTEs and subqueries are attributed to the node that contains them.
 
+## Which nodes are on the impacted path
+
+A node's read set is its `depends_on` plus every relation its SQL names, after PostgreSQL identifier folding (unquoted: lower
+case; quoted: exact), and a relation resolves by schema and name only (an unqualified name is unknown, since there is no
+`search_path`). An unknown relation or an unparsable query reads anything (on the path of every landed change); SQL that is
+never read (`unsupported_node`, `not_compiled`) reads its `depends_on`; reach is a fixpoint, independent of manifest order.
+The rule and its reasons: `docs/decisions/0008-which-relations-a-node-reads.md`. Not analysed by design: exposures, metrics,
+semantic models, saved queries, unit tests and disabled nodes.
+
 ## Outside the subset: reason codes
 
 | Code | Raised when |
@@ -92,7 +101,7 @@ An output alias named in `ORDER BY`, `GROUP BY` or `DISTINCT ON` counts as visit
 | `unknown_column` | a column that no source of its select holds |
 | `unsupported_construct` | `INTERSECT`, `EXCEPT`, a right join, `LATERAL`, `UNNEST` or `VALUES` in a `FROM`, a sampled or pivoted table, a `USING` that qualification left in place, a subquery in a projection list, any select, set-operation or `GROUP BY` clause the walk does not read (`QUALIFY`, `INTO`, `GROUP BY ALL`, ...), a window defined from an unknown or circular base window, and any column reference the completeness guard finds unread |
 | `not_compiled` | a model or singular test whose manifest entry has no compiled code |
-| `unsupported_node` | a seed, snapshot, analysis or ephemeral model |
+| `unsupported_node` | a seed, snapshot, analysis, hook or ephemeral model: its SQL is never read; its read set is the manifest's `depends_on` |
 
 A node that fails after parsing still publishes the output column names of its outermost projection (stars expanded
 from resolved upstream outputs), with no column edges, so that readers of it can still expand their stars. Only a node
