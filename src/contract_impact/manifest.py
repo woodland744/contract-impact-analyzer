@@ -81,7 +81,8 @@ def read_node(unique_id, node):
     key = short_key(node)
     kind = node["resource_type"]
     materialized = (node.get("config") or {}).get("materialized") if isinstance(node.get("config"), dict) else None
-    depends = (node.get("depends_on") or {}).get("nodes") if isinstance(node.get("depends_on"), dict) else []
+    # a seed's depends_on holds macros only: no "nodes" key means no nodes
+    depends = node["depends_on"].get("nodes", []) if isinstance(node.get("depends_on"), dict) else []
     if not isinstance(depends, list) or not all(isinstance(item, str) for item in depends):
         raise malformed()
     attached = None
@@ -97,7 +98,7 @@ def read_node(unique_id, node):
     elif code is None and attached is None:
         unresolved = "not_compiled"
     return key, Node(key=key, unique_id=unique_id, kind=kind, name=node["name"],
-                     relation=unquote(node.get("relation_name")) if kind == "model" else None,
+                     relation=unquote(node.get("relation_name")) if kind in ("model", "seed", "snapshot") else None,
                      compiled_code=code if isinstance(code, str) else None, depends_on=tuple(depends),
                      attached=attached, unresolved=unresolved)
 

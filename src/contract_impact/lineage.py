@@ -15,6 +15,7 @@ optimizer (R9, R15). Even then it keeps the output column names of its outermost
 import sqlglot
 from sqlglot import exp
 from sqlglot.errors import OptimizeError
+from sqlglot.optimizer.normalize_identifiers import normalize_identifiers
 from sqlglot.optimizer.qualify import qualify
 from sqlglot.optimizer.scope import build_scope, traverse_scope
 
@@ -587,16 +588,13 @@ def table_nodes(tree):
 
 
 def read_relations(tree, resolve_leaf):
-    """(the relation names the tree reads that resolve, whether every relation resolved)."""
-    found, complete = set(), True
-    for table in table_nodes(tree):
-        try:
-            relation, _ = resolve_leaf(table.db, table.name)
-        except Unresolved:
-            complete = False
-        else:
-            found.add(relation)
-    return found, complete
+    """The relation names the tree reads, with identifiers folded as PostgreSQL folds them (unquoted: lower case; quoted:
+    exact); Unresolved(unknown_relation) for any that does not resolve."""
+    found = set()
+    for table in table_nodes(normalize_identifiers(tree.copy(), dialect="postgres")):
+        relation, _ = resolve_leaf(table.db, table.name)
+        found.add(relation)
+    return found
 
 
 def build_schema(names_by_relation):
@@ -738,9 +736,7 @@ def analyze_sql(sql, resolve_leaf, names_by_relation):
     relations = None
     try:
         statement = parse_one(sql)
-        relations, every_relation_resolves = read_relations(statement, resolve_leaf)
-        if not every_relation_resolves:
-            raise Unresolved(UNKNOWN_RELATION)
+        relations = read_relations(statement, resolve_leaf)
         tree = qualified(statement.copy(), build_schema(names_by_relation))
         scope = build_scope(tree)
         walker = Walker(resolve_leaf)
@@ -762,9 +758,11 @@ def make_resolver(manifest):
     def resolve_leaf(schema, name):
         key = manifest.resolve(schema, name)
         node = manifest.nodes.get(key)
-        if key is None or (node is not None and node.kind != "model"):
+        if key is None or (node is not None and node.kind not in ("model", "seed", "snapshot")):
             raise Unresolved(UNKNOWN_RELATION)
-        return (node.name, True) if node is not None else (key, False)
+        if node is not None and node.kind == "model":
+            return node.name, True
+        return key, False   # a source, seed or snapshot is a leaf: nothing here is computed from a changed contract
 
     return resolve_leaf
 

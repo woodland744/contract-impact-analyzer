@@ -94,12 +94,51 @@ control sql-relations-ignored-for-the-path src/contract_impact/impact.py \
   "$IMP::test_an_unresolved_model_that_reads_a_reached_relation_by_its_name_is_on_the_path" \
   'assert (result.exit_code, result.complete) == (2, False)' "${compose_env[@]}"
 
-# An unknown relation hides the known ones a node also reads
-control unknown-relation-hides-known-ones src/contract_impact/lineage.py \
-  '            complete = False' \
-  '            return set(), False' \
-  tests/test_queries.py::test_an_unknown_relation_does_not_hide_the_known_ones_the_query_also_reads \
-  'assert found["query:mixed.sql"].unresolved == "unknown_relation" and found["query:mixed.sql"].relations == {"published_fct_booking"}' "${compose_env[@]}"
+# Review round 3 (decision 0008): the matrix cells and the manifest forms, each with a control
+PM=tests/test_path_matrix.py
+control reach-in-one-pass src/contract_impact/impact.py \
+  '    changed = True
+    while changed:' \
+  '    changed = True
+    for _ in range(1):' \
+  "$PM::test_a_node_cell[resolved-exact]" \
+  'assert (key in result.impacted, key in result.possibly) ==' "${compose_env[@]}"
+
+control identifiers-not-folded src/contract_impact/lineage.py \
+  '    for table in table_nodes(normalize_identifiers(tree.copy(), dialect="postgres")):' \
+  '    for table in table_nodes(tree.copy()):' \
+  "$PM::test_a_node_cell[resolved-unquoted-upper-case-is-folded]" \
+  'assert (result.exit_code, result.complete) == OUTCOME[outcome]' "${compose_env[@]}"
+
+control unknown-relation-reads-nothing src/contract_impact/impact.py \
+  '            reads = None if lineage.relations is None else reads | set(lineage.relations)' \
+  '            reads = reads | set(lineage.relations or ())' \
+  "$PM::test_a_node_cell[unknown-name]" \
+  'assert (result.exit_code, result.complete) == OUTCOME[outcome]' "${compose_env[@]}"
+
+control never-read-sql-reads-anything src/contract_impact/impact.py \
+  '        if lineage is not None and lineage.unresolved not in NEVER_READ:' \
+  '        if lineage is not None:' \
+  "$PM::test_a_node_cell[ephemeral-off-the-path]" \
+  'assert (result.exit_code, result.complete) == OUTCOME[outcome]' "${compose_env[@]}"
+
+control seed-without-nodes-is-malformed src/contract_impact/manifest.py \
+  '    depends = node["depends_on"].get("nodes", []) if isinstance(node.get("depends_on"), dict) else []' \
+  '    depends = node["depends_on"].get("nodes") if isinstance(node.get("depends_on"), dict) else []' \
+  "$PM::test_a_seed_that_has_no_depends_on_nodes_is_read_and_changes_nothing" \
+  'raise malformed()' "${compose_env[@]}"
+
+control seed-is-an-unknown-relation src/contract_impact/lineage.py \
+  '        if key is None or (node is not None and node.kind not in ("model", "seed", "snapshot")):' \
+  '        if key is None or (node is not None and node.kind != "model"):' \
+  "$PM::test_a_model_that_reads_a_seed_resolves_and_is_off_the_path" \
+  'assert results[KEY].unresolved is None and results[KEY].relations == {"seed:country_codes"}' "${compose_env[@]}"
+
+control schema-refuses-other-resource-types src/contract_impact/schemas/report.v1.json \
+  '"pattern": "^[a-z_]{1,32}:.{1,300}$"' \
+  '"pattern": "^(model|test|query):.{1,300}$"' \
+  "$PM::test_a_report_with_a_snapshot_and_a_seed_validates_against_the_schema_through_the_command" \
+  'assert result.code == 2, result.out' "${compose_env[@]}"
 
 # A contract is not parsed before the toolkit runs, so its loader error is reported as the toolkit's
 control contract-parsed-after-the-toolkit src/contract_impact/toolkit_run.py \

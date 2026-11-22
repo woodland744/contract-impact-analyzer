@@ -51,13 +51,15 @@ def write(directory, name, data):
 def test_a_query_that_reads_an_unknown_relation_is_unresolved_with_its_code(tmp_path):
     write(tmp_path, "bad.sql", "select u.x from public.unknown as u")
     found, _ = load(tmp_path)
-    assert found["query:bad.sql"].unresolved == "unknown_relation" and found["query:bad.sql"].relations == set()
+    assert found["query:bad.sql"].unresolved == "unknown_relation" and found["query:bad.sql"].relations is None
 
 
-def test_an_unknown_relation_does_not_hide_the_known_ones_the_query_also_reads(tmp_path):
-    write(tmp_path, "mixed.sql", "select u.x, m.status from public.unknown as u join published.fct_booking as m on m.booking_id = u.x")
+def test_a_query_that_names_a_relation_in_upper_case_reads_the_folded_relation(tmp_path):
+    write(tmp_path, "upper.sql", "select m.bookings from PUBLISHED.MART_BOOKING_DAILY as m")
+    write(tmp_path, "quoted.sql", 'select m.bookings from "PUBLISHED"."MART_BOOKING_DAILY" as m')
     found, _ = load(tmp_path)
-    assert found["query:mixed.sql"].unresolved == "unknown_relation" and found["query:mixed.sql"].relations == {"published_fct_booking"}
+    assert found["query:upper.sql"].unresolved is None and found["query:upper.sql"].relations == {"published_mart_booking_daily"}
+    assert found["query:quoted.sql"].unresolved == "unknown_relation" and found["query:quoted.sql"].relations is None
 
 
 def test_a_symlinked_file_a_file_that_is_not_utf8_and_a_file_over_a_mebibyte_are_reported_with_codes(tmp_path):

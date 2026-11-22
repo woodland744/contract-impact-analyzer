@@ -16,7 +16,7 @@ are `docs/evidence/m1.md`, `m2.md` and `m3.md`.
 | R7 | Direct and indirect dependencies | `tests/test_lineage.py`, `tests/test_lineage_semantics.py` | m2.md | **passed** |
 | R8 | Star expansion | `tests/test_lineage.py`, `tests/test_lineage_expected.py` | m2.md | **passed** |
 | R9 | A documented subset; reason codes outside it | `tests/test_lineage_semantics.py`, `docs/supported-sql.md` | m2.md | **passed** |
-| R10 | Unresolved on the impacted path: possibly impacted, downstream too, incomplete | `tests/test_impact.py`, `tests/test_cli.py::test_unresolved_lineage_on_the_path_exits_2_and_is_never_read_as_no_impact`, `tests/test_impact.py::test_an_unresolved_model_that_reads_a_reached_relation_by_its_name_is_on_the_path` | m3.md | **passed** |
+| R10 | Unresolved on the impacted path: possibly impacted, downstream too, incomplete | `tests/test_impact.py`, `tests/test_cli.py::test_unresolved_lineage_on_the_path_exits_2_and_is_never_read_as_no_impact`, `tests/test_impact.py::test_an_unresolved_model_that_reads_a_reached_relation_by_its_name_is_on_the_path`, `tests/test_path_matrix.py` (decision 0008) | m3.md | **passed** |
 | R11 | Query files resolve by relation name; named parameters | `tests/test_queries.py` | m2.md | **passed** |
 | R12 | Versioned JSON report with the listed content, human text from the same record | `tests/test_report.py`, `tests/test_report_format.py`, `tests/test_cli.py::test_a_change_the_toolkit_does_not_call_compatible_is_warned_about_directly_after_the_headline`, `docs/report-format.md` | m3.md | **passed** |
 | R13 | Same inputs, same bytes: no times, no absolute paths, fixed order | `tests/test_determinism.py`, `tests/test_report.py::test_the_record_has_no_time_and_no_absolute_path` | m3.md | **passed** |

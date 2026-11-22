@@ -30,6 +30,12 @@ FACT = '"booking"."wh"."fct_booking"'
 
 OUTCOME = {"R": (1, True), "P": (2, False), "O": (1, True)}
 
+def unsupported(relation):
+    """SQL that is unresolved whatever the order of the manifest (a right join is outside the subset, and is rejected after the
+    relations were read) and names one relation."""
+    return f"select 1 as one from {relation} as m right join {relation} as n on true"
+
+
 # id: (SQL, plant options, expected outcome)
 NODE_CELLS = {
     # resolved, reading a reached relation by every spelling that resolves
@@ -41,10 +47,10 @@ NODE_CELLS = {
     "resolved-and-listed-in-depends-on": (f"select m.status from {FACT} as m", {"depends": [FCT]}, "R"),
     "resolved-reading-an-unreached-relation": ('select 1 as one from "booking"."wh"."fee_decision" as m', {}, "O"),
     # unresolved, with relations that are known
-    "unresolved-known-relation-exact": (f"select m.nope from {FACT} as m", {}, "P"),
-    "unresolved-known-relation-upper-case": ("select m.nope from WH.FCT_BOOKING as m", {}, "P"),
-    "unresolved-reaching-only-through-depends-on": ('select m.nope from "booking"."wh"."fee_decision" as m', {"depends": [FCT]}, "P"),
-    "unresolved-reading-only-unreached-relations": ('select m.nope from "booking"."wh"."fee_decision" as m', {}, "O"),
+    "unresolved-known-relation-exact": (unsupported(FACT), {}, "P"),
+    "unresolved-known-relation-upper-case": (unsupported("WH.FCT_BOOKING"), {}, "P"),
+    "unresolved-reaching-only-through-depends-on": (unsupported('"booking"."wh"."fee_decision"'), {"depends": [FCT]}, "P"),
+    "unresolved-reading-only-unreached-relations": (unsupported('"booking"."wh"."fee_decision"'), {}, "O"),
     # an unknown relation: the node reads anything
     "unknown-quoted-wrong-case": ('select m.status from "WH"."FCT_BOOKING" as m', {}, "P"),
     "unknown-unqualified-name": ("select m.status from fct_booking as m", {}, "P"),

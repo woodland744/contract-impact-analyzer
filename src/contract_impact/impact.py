@@ -66,26 +66,37 @@ def classify_fields(changes, binding):
 
 
 def reach(order, results, source, columns):
-    """{reference: kind} reached from one field's bound source columns."""
+    """{reference: kind} reached from one field's bound source columns, to a fixpoint (decision 0008, rule 6): a reference
+    only ever gains rank, so the result does not depend on the order of `order` and a cycle terminates."""
     reached = {f"{source}.{column}": DIRECT for column in columns}
-    for key in order:
-        lineage = results.get(key)
-        if lineage is None or lineage.unresolved:
-            continue
-        name = relation_name(key) if key.startswith("model:") else None
-        rows_hit = any(ref in reached for ref in lineage.rows)
-        for column in lineage.columns:
-            kind = INDIRECT if rows_hit else None
-            for ref, edge_kind in lineage.edges[column].items():
-                if ref in reached:
-                    path = DIRECT if reached[ref] == DIRECT and edge_kind == DIRECT else INDIRECT
-                    kind = path if kind is None or RANK[path] > RANK[kind] else kind
-            if kind:
-                reached[f"{key}.{column}"] = kind
-                if name:
-                    reached[f"{name}.{column}"] = kind
-        if rows_hit and name:
-            reached[f"{name}.{ROWS}"] = INDIRECT
+
+    def raise_to(ref, kind):
+        if RANK[kind] > RANK.get(reached.get(ref), 0):
+            reached[ref] = kind
+            return True
+        return False
+
+    changed = True
+    while changed:
+        changed = False
+        for key in order:
+            lineage = results.get(key)
+            if lineage is None or lineage.unresolved:
+                continue
+            name = relation_name(key) if key.startswith("model:") else None
+            rows_hit = any(ref in reached for ref in lineage.rows)
+            for column in lineage.columns:
+                kind = INDIRECT if rows_hit else None
+                for ref, edge_kind in lineage.edges[column].items():
+                    if ref in reached:
+                        path = DIRECT if reached[ref] == DIRECT and edge_kind == DIRECT else INDIRECT
+                        kind = path if kind is None or RANK[path] > RANK[kind] else kind
+                if kind:
+                    changed |= raise_to(f"{key}.{column}", kind)
+                    if name:
+                        changed |= raise_to(f"{name}.{column}", kind)
+            if rows_hit and name:
+                changed |= raise_to(f"{name}.{ROWS}", INDIRECT)
     return reached
 
 
@@ -107,17 +118,20 @@ def node_hits(manifest, results, reached):
     return hits
 
 
-def dependencies(manifest, results):
-    """{node key: set of relation names it reads, or None when they cannot be known} for every model, test and query.
+NEVER_READ = ("unsupported_node", "not_compiled")
 
-    A model or test reads what the manifest says it depends on plus every relation its SQL names (a hard-coded relation is
-    not in `depends_on`). A node whose SQL could not be read far enough to know its relations reads, as far as anyone can
-    tell, anything: None."""
+
+def dependencies(manifest, results):
+    """{node key: set of relation names it reads, or None for "anything"} for every model, test and query (decision 0008).
+
+    A node reads what the manifest says it depends on plus every relation its SQL names. SQL that was never read by design
+    (a seed, snapshot, ephemeral model, an uncompiled node) reads only what dbt says. SQL whose relations cannot be told (it
+    does not parse, or it names a relation that resolves to nothing known) reads anything."""
     found = {}
     for key, node in manifest.nodes.items():
         reads = {relation_name(d) for d in node.depends_on}
         lineage = results.get(key)
-        if lineage is not None:
+        if lineage is not None and lineage.unresolved not in NEVER_READ:
             reads = None if lineage.relations is None else reads | set(lineage.relations)
         found[key] = reads
     for key, lineage in results.items():

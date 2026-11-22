@@ -4,7 +4,7 @@
   "title": "Contract impact report, version 1",
   "$defs": {
     "hash": {"type": "string", "pattern": "^sha256:[0-9a-f]{64}$"},
-    "node": {"type": "string", "pattern": "^(model|test|query):.{1,300}$"},
+    "node": {"type": "string", "pattern": "^[a-z_]{1,32}:.{1,300}$"},
     "kind": {"enum": ["direct", "indirect"]},
     "text": {"type": "string", "maxLength": 600}
   },

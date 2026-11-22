@@ -14,7 +14,8 @@ change can reach nothing.
 Everything runs in Docker; the host needs only Docker, Compose and git. Build the images with `make build` (not `docker
 compose build dev`, which labels the image `jobs.tree=unbuilt` and makes the compose check fail until `make build` is run
 again). The command is `contract-impact`, installed in the `dev` image; the repository is mounted at `/workspace`, so **every
-input must sit inside this repository** (paths are relative to it). These commands run as shown; `scripts/check_readme.sh`
+input must sit inside this repository** (paths are relative to it). Run `export UID GID=$(id -g)` once in your shell first (bash sets `UID` without exporting it), so the containers run as you and
+any `--output` file is yours. These commands run as shown; `scripts/check_readme.sh`
 (`make readme-check`, part of `make ci`) runs each `$` line below verbatim and compares its exit code with the one written
 after `# exit`:
 
@@ -41,7 +42,7 @@ change through. Gate compatibility separately: run the toolkit's own check, or f
 The human text prints a `WARNING` line right after its headline whenever the decision is not `compatible`, and the JSON
 carries `toolkit.compatible`. This one-liner fails (exit 1) unless the toolkit says compatible:
 
-    $ docker compose run --rm dev sh -c 'contract-impact fixtures/contracts/booking-event.baseline.contract.yaml fixtures/contracts/examples/breaking/booking-event.contract.yaml --manifest fixtures/streaming/manifest.json --binding fixtures/streaming/binding.json --indicators fixtures/contracts/quality-indicators.yaml --format json | grep -q compatible.:.true' # exit 1
+    $ docker compose run --rm dev sh -c "contract-impact fixtures/contracts/booking-event.baseline.contract.yaml fixtures/contracts/examples/breaking/booking-event.contract.yaml --manifest fixtures/streaming/manifest.json --binding fixtures/streaming/binding.json --indicators fixtures/contracts/quality-indicators.yaml --format json | python -c 'import json,sys; sys.exit(not json.load(sys.stdin)[\"toolkit\"][\"compatible\"])'" # exit 1
 
 ## Exit codes
 

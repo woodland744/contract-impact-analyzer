@@ -91,11 +91,13 @@ def test_a_planted_star_over_the_ledger_makes_everything_downstream_possibly_imp
 
 
 def test_an_unresolved_node_off_the_impacted_path_is_listed_and_does_not_affect_completeness(tmp_path):
-    manifest, results = planted(tmp_path, "model.booking_analytics.fee_rejection", "select * from nowhere")
+    # unresolved (a right join is outside the subset) but reading only a relation no change reaches
+    code = 'select 1 as one from "booking"."wh"."fee_decision" as a right join "booking"."wh"."fee_decision" as b on true'
+    manifest, results = planted(tmp_path, "model.booking_analytics.fee_rejection", code)
     result = run(["/status"], manifest=manifest, results=results)
     assert (result.exit_code, result.complete) == (1, True)
     off = [u for u in result.unresolved if u["id"] == "model:fee_rejection"]
-    assert off == [{"kind": "node", "id": "model:fee_rejection", "code": "unknown_relation", "on_impacted_path": False}]
+    assert off == [{"kind": "node", "id": "model:fee_rejection", "code": "unsupported_construct", "on_impacted_path": False}]
 
 
 def test_impact_plus_an_unresolved_node_on_the_path_gives_2(tmp_path):
