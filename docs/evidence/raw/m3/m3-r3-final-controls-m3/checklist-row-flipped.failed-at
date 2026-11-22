@@ -1,0 +1,1 @@
+>       assert mismatches(DOC.read_text("utf-8"), EXPECTED) == []

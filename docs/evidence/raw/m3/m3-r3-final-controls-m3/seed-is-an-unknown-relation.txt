@@ -1,0 +1,21 @@
+F
+=================================== FAILURES ===================================
+_________ test_a_model_that_reads_a_seed_resolves_and_is_off_the_path __________
+
+tmp_path = PosixPath('/tmp/pytest-of-app/pytest-0/test_a_model_that_reads_a_seed0')
+
+    def test_a_model_that_reads_a_seed_resolves_and_is_off_the_path(tmp_path):
+        raw = json.loads(json.dumps(RAW))
+        raw["nodes"]["seed.booking_analytics.country_codes"] = seed("country_codes")
+        raw["nodes"][TARGET]["compiled_code"] = 'select s.code from "booking"."wh"."country_codes" as s'
+        manifest = load(tmp_path, raw)
+        results = analyse(manifest)
+>       assert results[KEY].unresolved is None and results[KEY].relations == {"seed:country_codes"}
+E       AssertionError: assert ('unknown_relation' is None)
+E        +  where 'unknown_relation' = <contract_impact.lineage.NodeLineage object at 0x787a1712d0d0>.unresolved
+
+tests/test_path_matrix.py:195: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_path_matrix.py::test_a_model_that_reads_a_seed_resolves_and_is_off_the_path
+!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+1 failed in 0.32s

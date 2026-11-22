@@ -1,0 +1,1 @@
+>       assert result.code == 2, result.out
