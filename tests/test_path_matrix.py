@@ -157,16 +157,24 @@ def test_a_query_cell(tmp_path, name):
     assert {"query:bookings.sql", "query:detail.sql"} <= set(run(manifest, analyse(manifest, directory)).impacted)
 
 
-def test_reach_does_not_depend_on_the_order_of_the_manifest_and_a_sql_cycle_terminates(tmp_path):
+def test_a_hard_coded_cycle_terminates_with_the_first_member_unresolved_and_the_second_downstream_of_it(tmp_path):
+    # `affected` reads `affected_group` and `affected_group` reads `affected` (and the reached fct_booking). Analysis order is
+    # a topological order over depends_on plus SQL-named relations with a deterministic tie-break (sorted keys, back edges
+    # ignored): from `affected` the walk reaches `affected_group` first, so `affected_group` is analysed before the relation
+    # it reads (`affected`) has any columns: unresolved (upstream_columns_unknown), and it reads a reached relation, so it is
+    # possibly impacted. `affected` is then analysed with its upstream's names and resolves, but reads a possibly impacted
+    # node, so it is possibly impacted too. Both are reported, neither is silently reached; exit 2.
     raw = json.loads(json.dumps(RAW))
     raw["nodes"][TARGET]["compiled_code"] = (f'select m.status as status, a.status as other from {FACT} as m '
                                              'cross join "booking"."wh"."affected" as a')
     raw["nodes"]["model.booking_analytics.affected"]["compiled_code"] = 'select g.status as status from "booking"."wh"."affected_group" as g'
     manifest = load(tmp_path, raw)
-    first = run(manifest, analyse(manifest))
-    second = run(manifest, analyse(manifest))
-    assert first.impacted == second.impacted and KEY in first.impacted and "model:affected" in first.impacted
-    assert first.impacted[KEY]["columns"]["status"] == {"/status": "direct"}
+    results = analyse(manifest)
+    assert results[KEY].unresolved == "upstream_columns_unknown" and results["model:affected"].unresolved is None
+    first, second = run(manifest, results), run(manifest, analyse(manifest))
+    assert (first.exit_code, first.complete) == (2, False) and first.impacted.keys() & {KEY, "model:affected"} == set()
+    assert {KEY, "model:affected"} <= set(first.possibly)
+    assert first.possibly == second.possibly and first.unresolved == second.unresolved
 
 
 def seed(name, nodes=None, relation=True):
@@ -233,3 +241,83 @@ def test_a_report_with_a_snapshot_and_a_seed_validates_against_the_schema_throug
     result = run_cli(*standard(CASES / "status-enum-added" / "new.contract.yaml", manifest=path))
     assert result.code == 2, result.out
     assert "snapshot:snap" in result.json()["possibly_impacted"]
+
+
+# --- order of analysis: a reader and the model it reads, in both name orders, by ref and by hard-coded name -----------------
+# `up` is read from fct_booking (status changes); `down` reads `up`. Expectations (reasoned, not observed):
+#   correct       down reads a column up names: down is reached (exit 1, complete)
+#   star          down reads u.*: it expands from up's names, so down is reached
+#   wrong         down reads a column up does not have: unknown_column, down reads a reached relation: possibly impacted (2)
+#   unaliased     up has `upper(b.status)` with no alias; Postgres names that column `upper`, this engine `_col_0`: down reading
+#                 u.upper is unresolved (unknown_column), down is possibly impacted (2). Never resolved against a name unchecked.
+#   unaliased-star down reads u.* over that column: it expands to `_col_0`, so down is reached (1)
+UP_SQL = {"correct": f"select b.status as st from {FACT} as b", "unaliased": f"select upper(b.status) from {FACT} as b"}
+DOWN_CELLS = {  # kind: (up SQL, down SQL, outcome)
+    "correct": ("correct", 'select u.st from "booking"."wh"."{up}" as u', "R"),
+    "star": ("correct", 'select u.* from "booking"."wh"."{up}" as u', "R"),
+    "wrong": ("correct", 'select u.nope from "booking"."wh"."{up}" as u', "P"),
+    "unaliased": ("unaliased", 'select u.upper from "booking"."wh"."{up}" as u', "P"),
+    "unaliased-star": ("unaliased", 'select u.* from "booking"."wh"."{up}" as u', "R"),
+}
+NAMES = {"reader-sorts-first": ("zz_up", "aa_down"), "reader-sorts-last": ("aa_up", "zz_down")}
+
+
+def pair(tmp_path, kind, names, by_ref):
+    up_sql, down_sql, outcome = DOWN_CELLS[kind]
+    up, down = NAMES[names]
+    raw = json.loads(json.dumps(RAW))
+    for name, sql, depends in ((up, UP_SQL[up_sql], [FCT]), (down, down_sql.format(up=up), [f"model.booking_analytics.{up}"] if by_ref else [])):
+        node = json.loads(json.dumps(RAW["nodes"][TARGET]))
+        node.update(name=name, unique_id=f"model.booking_analytics.{name}", relation_name=f'"booking"."wh"."{name}"',
+                    compiled_code=sql, depends_on={"macros": [], "nodes": depends})
+        raw["nodes"][node["unique_id"]] = node
+    return load(tmp_path, raw), f"model:{down}", f"model:{up}", outcome
+
+
+@pytest.mark.parametrize("by_ref", [True, False], ids=["ref", "hard-coded"])
+@pytest.mark.parametrize("names", sorted(NAMES))
+@pytest.mark.parametrize("kind", sorted(DOWN_CELLS))
+def test_an_order_cell(tmp_path, kind, names, by_ref):
+    manifest, down, up, outcome = pair(tmp_path, kind, names, by_ref)
+    result = run(manifest, analyse(manifest))
+    judge(result, down, outcome)
+    assert up in result.impacted
+
+
+def reordered(manifest, how):
+    import random
+
+    keys = list(manifest.nodes)
+    if how == "reversed":
+        keys.reverse()
+    else:
+        random.Random(how).shuffle(keys)
+    return reader.Manifest(nodes={k: manifest.nodes[k] for k in keys}, sources=manifest.sources, index=manifest.index,
+                           compile_info=manifest.compile_info, sha256=manifest.sha256)
+
+
+def fingerprint(manifest):
+    import dataclasses
+
+    results = analyse(manifest)
+    record = dataclasses.asdict(run(manifest, results))
+    record["lineage"] = {key: (value.compact() if value.unresolved is None else value.unresolved) for key, value in sorted(results.items())}
+    return json.dumps(record, sort_keys=True)
+
+
+def order_manifests(tmp_path):
+    yield "vendored", load(tmp_path, RAW)
+    for index, (kind, names, by_ref) in enumerate((k, n, r) for k in sorted(DOWN_CELLS) for n in sorted(NAMES) for r in (True, False)):
+        sub = tmp_path / f"cell{index}"
+        sub.mkdir()
+        yield f"{kind}-{names}-{by_ref}", pair(sub, kind, names, by_ref)[0]
+
+
+def test_the_lineage_and_the_result_are_the_same_whatever_the_order_of_the_manifest_nodes(tmp_path):
+    seen = 0
+    for name, manifest in order_manifests(tmp_path):
+        base = fingerprint(manifest)
+        for how in ("reversed", 1, 2, 3):
+            assert fingerprint(reordered(manifest, how)) == base, (name, how)
+        seen += 1
+    assert seen == 21
