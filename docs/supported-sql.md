@@ -86,7 +86,10 @@ A node's read set is its `depends_on` plus every relation its SQL names, after P
 case; quoted: exact), and a relation resolves by schema and name only (an unqualified name is unknown, since there is no
 `search_path`). An unknown relation or an unparsable query reads anything (on the path of every landed change); SQL that is
 never read (`unsupported_node`, `not_compiled`) reads its `depends_on`; reach is a fixpoint, independent of manifest order.
-The rule and its reasons: `docs/decisions/0008-which-relations-a-node-reads.md`. Not analysed by design: exposures, metrics,
+The rule and its reasons: `docs/decisions/0008-which-relations-a-node-reads.md`. Known limits: an analysis, hook or ephemeral model
+downstream of a reached model is possibly impacted (the report is incomplete, exit 2) although nothing reads it or dbt inlines
+it into its consumers, and every seed is listed under `unresolved` as `unsupported_node` (off the path, no effect on the exit
+code). Not analysed by design: exposures, metrics,
 semantic models, saved queries, unit tests and disabled nodes.
 
 ## Outside the subset: reason codes
@@ -98,6 +101,7 @@ semantic models, saved queries, unit tests and disabled nodes.
 | `unknown_relation` | a table is neither a manifest model (by schema and name) nor a bound source (R11, KTD13) |
 | `unexpandable_star` | a `*` over a relation whose columns are unknown (a source, or a node that could not publish its names) |
 | `ambiguous_column` | an unqualified column that two sources of its select could hold, including a join of a model with a source whose columns are unknown |
+| `upstream_columns_unknown` | the SQL reads a model whose output column names are not available (it is analysed first in a cycle through hard-coded names, or the model could not publish its names); a column of it is never taken on trust. Reported only when the node otherwise qualifies, so its own reason codes (such as `unexpandable_star`) win |
 | `unknown_column` | a column that no source of its select holds |
 | `unsupported_construct` | `INTERSECT`, `EXCEPT`, a right join, `LATERAL`, `UNNEST` or `VALUES` in a `FROM`, a sampled or pivoted table, a `USING` that qualification left in place, a subquery in a projection list, any select, set-operation or `GROUP BY` clause the walk does not read (`QUALIFY`, `INTO`, `GROUP BY ALL`, ...), a window defined from an unknown or circular base window, and any column reference the completeness guard finds unread |
 | `not_compiled` | a model or singular test whose manifest entry has no compiled code |

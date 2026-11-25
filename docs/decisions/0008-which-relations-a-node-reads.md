@@ -39,9 +39,25 @@ a matrix (`tests/test_path_matrix.py`) whose expectations were reasoned from thi
 - Other manifest sections are not read, by design: exposures, metrics, semantic models, saved queries and unit tests are
   consumers or fixtures, not nodes whose columns a contract change flows through, and `disabled` nodes are not built. A
   consumer outside the analysed graph is therefore not reported; this is a stated limit, not a silent one.
-- Star expansion still follows manifest order (stars expand from the output names of nodes analysed earlier): a node that
-  expands a star over a hard-coded relation that sorts after it is `unexpandable_star`, unresolved, on the path when the
-  relation is reached (so reported incomplete, never missed).
+- **Lineage is analysed in an order that does not depend on how nodes are named** (round 4; the round-3 text here said star
+  expansion followed manifest order, and explicit columns were worse: a column read from a hard-coded relation that sorted
+  later was taken on trust). Nodes are analysed in a topological order over `depends_on` united with the models each node's SQL
+  names, depth-first over sorted keys (so ties and cycles resolve the same way every run; an edge back to a node being
+  visited is ignored). Belt and braces: a node that reads a **model** whose output names are not available (it is analysed
+  before it, or it could not publish names) is unresolved with `upstream_columns_unknown`, never resolved against columns
+  nobody checked; the reader is then on the path whenever that model is reached. The distinction: sources and seeds have no
+  declared columns anywhere, so qualified columns of them are dependencies by design (documented since M2); a model's columns are
+  always knowable, so not knowing them is a fault, not a feature. The check runs after qualification, so a node's own reason
+  (`unexpandable_star`, `unknown_column`) wins over it.
+- **A cycle through hard-coded names** (`a` reads `b`, `b` reads `a`): the walk from the smallest key reaches the other member
+  first, which is analysed before the relation it reads has names: unresolved (`upstream_columns_unknown`); the second member
+  then resolves against its names, but reads a possibly impacted node, so it is possibly impacted too. Both are reported
+  (exit 2) and neither silently reached or missed. dbt itself refuses such a project, so this only guards against it.
+- **Known limits chosen for v0.1.0, not changed here:** an analysis or hook downstream of a reached model is possibly
+  impacted (rule 5), so it makes the report incomplete although nothing reads it, and an ephemeral model downstream of a
+  reached model does likewise although dbt inlines its SQL into its consumers (which are analysed anyway); every seed is
+  listed under `unresolved` (`unsupported_node`, off the path) as noise. Both are honest and broad; listing them as notices
+  instead is a v0.1.1 candidate.
 - Parse-error nodes are on every landed change's path (rule 4); one unparsable model makes every change that lands exit 2.
   That is honest and broad; narrowing it needs relation extraction from SQL that does not parse, which is not attempted.
 

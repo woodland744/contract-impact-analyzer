@@ -30,6 +30,7 @@ UNEXPANDABLE_STAR = "unexpandable_star"
 AMBIGUOUS_COLUMN = "ambiguous_column"
 UNKNOWN_COLUMN = "unknown_column"
 UNSUPPORTED_CONSTRUCT = "unsupported_construct"
+UPSTREAM_COLUMNS_UNKNOWN = "upstream_columns_unknown"
 # The arguments of a select and of a set operation the walk reads; any other non-empty argument (QUALIFY, INTO, ...)
 # would be silently ignored, so it makes the node unresolved instead.
 # Every kind of syntax node that can name a column, a relation or a row is classified (tests/test_lineage_semantics.py
@@ -597,6 +598,34 @@ def read_relations(tree, resolve_leaf):
     return found
 
 
+def read_model_names(sql, resolve_leaf):
+    """The names of the models a SQL text reads (identifiers folded), whatever else about it fails: the relations that do not
+    resolve and a text that does not parse are skipped. Used only to order the analysis."""
+    try:
+        tree = normalize_identifiers(parse_one(sql), dialect="postgres")
+    except Exception:  # noqa: BLE001 - a text that does not parse has no order to contribute
+        return set()
+    found = set()
+    for table in table_nodes(tree):
+        try:
+            relation, is_model = resolve_leaf(table.db, table.name)
+        except Unresolved:
+            continue
+        if is_model:
+            found.add(relation)
+    return found
+
+
+def check_upstream_columns(tree, resolve_leaf, names_by_relation):
+    """Unresolved(upstream_columns_unknown) when the tree reads a model whose output names are not available: a column of it
+    would otherwise be taken on trust (qualification validates a column only against a relation whose columns it knows).
+    Sources and seeds, whose columns are declared nowhere, keep that documented behaviour; a model never does."""
+    for table in table_nodes(normalize_identifiers(tree.copy(), dialect="postgres")):
+        _, is_model = resolve_leaf(table.db, table.name)
+        if is_model and (table.db, table.name) not in names_by_relation:
+            raise Unresolved(UPSTREAM_COLUMNS_UNKNOWN)
+
+
 def build_schema(names_by_relation):
     schema = {}
     for (db, name), columns in names_by_relation.items():
@@ -738,6 +767,7 @@ def analyze_sql(sql, resolve_leaf, names_by_relation):
         statement = parse_one(sql)
         relations = read_relations(statement, resolve_leaf)
         tree = qualified(statement.copy(), build_schema(names_by_relation))
+        check_upstream_columns(statement, resolve_leaf, names_by_relation)   # after qualification: its own reason codes win
         scope = build_scope(tree)
         walker = Walker(resolve_leaf)
         result = walker.walk(scope)
@@ -773,13 +803,42 @@ def published_names(manifest, results):
             if manifest.nodes[key].kind == "model" and manifest.nodes[key].relation and found.columns}
 
 
+def analysis_order(manifest, resolve_leaf):
+    """Node keys so that each follows every model it reads, by `depends_on` and by the relations its SQL names (a hard-coded
+    relation is not in `depends_on`). Deterministic: depth-first over sorted keys; an edge back to a node still being visited
+    (a cycle through hard-coded names) is ignored, so the first node reached from the smallest key is analysed before the
+    relation it reads (and is then unresolved, `upstream_columns_unknown`)."""
+    reads = {}
+    for key, node in manifest.nodes.items():
+        deps = {d for d in node.depends_on if d in manifest.nodes}
+        if not node.attached and not node.unresolved and node.compiled_code is not None:
+            deps |= {f"model:{name}" for name in read_model_names(node.compiled_code, resolve_leaf)
+                     if f"model:{name}" in manifest.nodes}
+        reads[key] = sorted(deps)
+    done, state = [], {}
+
+    def visit(key):
+        if key in state:
+            return
+        state[key] = "open"
+        for dependency in reads[key]:
+            visit(dependency)
+        state[key] = "done"
+        done.append(key)
+
+    for key in sorted(reads):
+        visit(key)
+    return done
+
+
 def analyze_manifest(manifest):
     """{node key: NodeLineage} for every model and singular test, in dependency order. Generic tests have no lineage
     of their own (they are attached to a model column) and are not in the result."""
     names = {}
     found = {}
     resolve_leaf = make_resolver(manifest)
-    for key, node in manifest.nodes.items():
+    for key in analysis_order(manifest, resolve_leaf):
+        node = manifest.nodes[key]
         if node.attached:
             continue
         if node.unresolved:

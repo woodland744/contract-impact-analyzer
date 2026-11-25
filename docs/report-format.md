@@ -75,6 +75,7 @@ source raises a code that is not in the table.
 | `unexpandable_star` | unresolved node | a `*` cannot be expanded from resolved columns |
 | `unknown_column` | unresolved node | a column reference names a column its relation does not have |
 | `unsupported_construct` | unresolved node | SQL outside the supported subset (`docs/supported-sql.md`) |
+| `upstream_columns_unknown` | unresolved node | the SQL reads a model whose output column names were not available when it was analysed (a cycle through hard-coded names, or an upstream that could not publish its names) |
 | `ambiguous_column` | unresolved node | an unqualified column could come from several relations |
 | `not_a_query` | unresolved node | the compiled code is not a query |
 | `unbound_field` | unresolved field | an old field has no binding entry |

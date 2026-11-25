@@ -29,9 +29,9 @@ def test_every_raised_or_reported_code_is_documented_and_every_documented_code_i
     assert documented(DOC) - codes == set()
 
 
-def test_the_engine_codes_are_the_seven_it_defines():
+def test_the_engine_codes_are_the_eight_it_defines():
     assert ENGINE_CODES == {"parse_error", "not_a_query", "unknown_relation", "unexpandable_star", "ambiguous_column",
-                            "unknown_column", "unsupported_construct"}
+                            "unknown_column", "unsupported_construct", "upstream_columns_unknown"}
 
 
 def test_each_unresolved_code_occurs_in_the_source():

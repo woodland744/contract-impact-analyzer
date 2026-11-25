@@ -69,6 +69,9 @@ unresolved items with reasons, the assumptions, and the SHA-256 of every input. 
 - **A supported SQL subset.** Anything outside it (`docs/supported-sql.md`) makes that node unresolved with a reason code. An
   unresolved node on the impacted path, an old field with no binding, a binding to a source the manifest lacks, and a query
   that cannot be read are reported as possibly impacted and make the result incomplete (exit 2), never as "no impact".
+- **Never-read nodes can make a report incomplete.** A seed, snapshot, analysis, hook or ephemeral model is not read (its SQL is
+  not analysed); one downstream of a reached model is reported as possibly impacted (exit 2) even when nothing reads it, and
+  every seed is listed under `unresolved` as `unsupported_node` (off the path, no effect on the exit code).
 - **Lineage is static.** It reads compiled SQL; it does not run it, and it cannot see what the database does with data (an
   execution oracle was declined for this release).
 - **The binding is explicit and yours.** Name matching is wrong across sources in the streaming project, so you say which

@@ -105,8 +105,10 @@ control reach-in-one-pass src/contract_impact/impact.py \
   'assert (key in result.impacted, key in result.possibly) ==' "${compose_env[@]}"
 
 control identifiers-not-folded src/contract_impact/lineage.py \
-  '    for table in table_nodes(normalize_identifiers(tree.copy(), dialect="postgres")):' \
-  '    for table in table_nodes(tree.copy()):' \
+  '    found = set()
+    for table in table_nodes(normalize_identifiers(tree.copy(), dialect="postgres")):' \
+  '    found = set()
+    for table in table_nodes(tree.copy()):' \
   "$PM::test_a_node_cell[resolved-unquoted-upper-case-is-folded]" \
   'assert (result.exit_code, result.complete) == OUTCOME[outcome]' "${compose_env[@]}"
 
@@ -139,6 +141,19 @@ control schema-refuses-other-resource-types src/contract_impact/schemas/report.v
   '"pattern": "^(model|test|query):.{1,300}$"' \
   "$PM::test_a_report_with_a_snapshot_and_a_seed_validates_against_the_schema_through_the_command" \
   'assert result.code == 2, result.out' "${compose_env[@]}"
+
+# Review round 4: lineage must not depend on the order nodes are analysed in
+control analysis-in-manifest-order src/contract_impact/lineage.py \
+  '    for key in analysis_order(manifest, resolve_leaf):' \
+  '    for key in manifest.nodes:' \
+  "$PM::test_an_order_cell[wrong-reader-sorts-first-hard-coded]" \
+  'assert (result.exit_code, result.complete) == OUTCOME[outcome]' "${compose_env[@]}"
+
+control upstream-columns-taken-on-trust src/contract_impact/lineage.py \
+  '        if is_model and (table.db, table.name) not in names_by_relation:' \
+  '        if False:' \
+  "$PM::test_a_hard_coded_cycle_terminates_with_the_first_member_unresolved_and_the_second_downstream_of_it" \
+  'assert results[KEY].unresolved == "upstream_columns_unknown"' "${compose_env[@]}"
 
 # A contract is not parsed before the toolkit runs, so its loader error is reported as the toolkit's
 control contract-parsed-after-the-toolkit src/contract_impact/toolkit_run.py \
