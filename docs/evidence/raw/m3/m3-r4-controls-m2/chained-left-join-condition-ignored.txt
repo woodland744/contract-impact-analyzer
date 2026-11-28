@@ -1,0 +1,21 @@
+F
+=================================== FAILURES ===================================
+_ test_chained_left_joins_bring_the_earlier_condition_when_a_later_right_side_is_filtered _
+
+    def test_chained_left_joins_bring_the_earlier_condition_when_a_later_right_side_is_filtered():
+        # v's condition reads u.x, and which u row matched decides u.x, so u's condition decides which rows survive v's filter
+        result = analyze("select t.a from wh.t as t left join wh.u as u on u.k = t.k left join wh.m as m on m.a = u.x "
+                         "where m.b is null")
+>       assert result.rows == {"m.b", "m.a", "u.x", "u.k", "t.k", "m.#rows"}
+E       AssertionError: assert {'m.#rows', '... 'm.b', 'u.x'} == {'m.#rows', '... 'u.k', 'u.x'}
+E         
+E         Extra items in the right set:
+E         't.k'
+E         'u.k'
+E         Use -v to get more diff
+
+tests/test_lineage_semantics.py:178: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_lineage_semantics.py::test_chained_left_joins_bring_the_earlier_condition_when_a_later_right_side_is_filtered
+!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+1 failed in 0.14s

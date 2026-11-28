@@ -1,0 +1,20 @@
+F
+=================================== FAILURES ===================================
+___ test_an_anti_join_depends_on_the_condition_and_the_filter_for_every_row ____
+
+    def test_an_anti_join_depends_on_the_condition_and_the_filter_for_every_row():
+        result = analyze(ANTI)
+        assert result.unresolved is None
+>       assert result.rows == {"u.x", "u.k", "t.k"} and result.edges == {"a": {"t.a": DIRECT}}
+E       AssertionError: assert ({'u.x'} == {'t.k', 'u.k', 'u.x'}
+E         
+E         Extra items in the right set:
+E         'u.k'
+E         't.k'
+E         Use -v to get more diff)
+
+tests/test_lineage_semantics.py:42: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_lineage_semantics.py::test_an_anti_join_depends_on_the_condition_and_the_filter_for_every_row
+!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+1 failed in 0.11s

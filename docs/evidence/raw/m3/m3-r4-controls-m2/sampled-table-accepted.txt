@@ -1,0 +1,16 @@
+F
+=================================== FAILURES ===================================
+______________________ test_a_sampled_table_fails_closed _______________________
+
+    def test_a_sampled_table_fails_closed():
+        # TABLESAMPLE keeps a random part of the rows, so no column dependency describes them
+>       assert analyze("select t.a from wh.t as t tablesample system (10)").unresolved == "unsupported_construct"
+E       AssertionError: assert None == 'unsupported_construct'
+E        +  where None = <contract_impact.lineage.NodeLineage object at 0x7cdc24372cf0>.unresolved
+E        +    where <contract_impact.lineage.NodeLineage object at 0x7cdc24372cf0> = analyze('select t.a from wh.t as t tablesample system (10)')
+
+tests/test_lineage_semantics.py:195: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_lineage_semantics.py::test_a_sampled_table_fails_closed - A...
+!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+1 failed in 0.11s

@@ -1,0 +1,16 @@
+F
+=================================== FAILURES ===================================
+___________ test_every_requirement_and_example_has_its_pinned_status ___________
+
+    def test_every_requirement_and_example_has_its_pinned_status():
+>       assert mismatches(DOC.read_text("utf-8"), EXPECTED) == []
+E       AssertionError: assert [('R5', 'passed', 'failed')] == []
+E         
+E         Left contains one more item: ('R5', 'passed', 'failed')
+E         Use -v to get more diff
+
+tests/test_release_checklist.py:40: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_release_checklist.py::test_every_requirement_and_example_has_its_pinned_status
+!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+1 failed in 0.03s

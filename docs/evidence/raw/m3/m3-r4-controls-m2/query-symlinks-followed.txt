@@ -1,0 +1,28 @@
+F
+=================================== FAILURES ===================================
+_ test_a_symlinked_file_a_file_that_is_not_utf8_and_a_file_over_a_mebibyte_are_reported_with_codes _
+
+tmp_path = PosixPath('/tmp/pytest-of-app/pytest-0/test_a_symlinked_file_a_file_t0')
+
+    def test_a_symlinked_file_a_file_that_is_not_utf8_and_a_file_over_a_mebibyte_are_reported_with_codes(tmp_path):
+        canary = "canary-9d41"
+        write(tmp_path, "target.sql", f"select 1 as x -- {canary}")
+        os.symlink(tmp_path / "target.sql", tmp_path / "link.sql")
+        write(tmp_path, "latin.sql", b"select '\xe9' as x -- " + canary.encode())
+        write(tmp_path, "big.sql", b"select 1 as x /* " + b"x" * (1024 * 1024) + canary.encode() + b" */")
+        found, _ = load(tmp_path)
+        codes = {key: result.unresolved for key, result in found.items()}
+>       assert codes == {"query:big.sql": "too_large", "query:latin.sql": "not_utf8", "query:link.sql": "symlink",
+                         "query:target.sql": None}
+E       AssertionError: assert {'query:big.s...et.sql': None} == {'query:big.s...et.sql': None}
+E         
+E         Omitting 3 identical items, use -vv to show
+E         Differing items:
+E         {'query:link.sql': None} != {'query:link.sql': 'symlink'}
+E         Use -v to get more diff
+
+tests/test_queries.py:73: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_queries.py::test_a_symlinked_file_a_file_that_is_not_utf8_and_a_file_over_a_mebibyte_are_reported_with_codes
+!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+1 failed in 0.36s
