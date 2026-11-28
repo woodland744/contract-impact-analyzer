@@ -1,1 +1,0 @@
->           assert sha256(path) == entry["sha256"], entry["target"]

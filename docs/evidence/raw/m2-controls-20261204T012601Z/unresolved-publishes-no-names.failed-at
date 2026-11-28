@@ -1,2 +1,0 @@
->       path.write_text(json.dumps(document), "utf-8")
->       return io.open(self, mode, buffering, encoding, errors, newline)

@@ -1,1 +1,0 @@
->       assert "FAIL container_replaced: dev is [('" in result.stdout, result.stdout

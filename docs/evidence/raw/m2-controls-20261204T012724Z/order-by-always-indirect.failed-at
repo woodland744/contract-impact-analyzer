@@ -1,1 +1,0 @@
->       assert plain.rows == set()

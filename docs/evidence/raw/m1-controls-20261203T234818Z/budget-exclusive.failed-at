@@ -1,1 +1,0 @@
->       assert "FAIL over_budget_running" not in result.stdout, result.stdout

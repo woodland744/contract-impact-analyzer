@@ -1,9 +1,0 @@
-ok: a free run logs its output and counts dev's limits
-ok: the command's exit status is passed through
-ok: a held lock refuses (exit 3), and a forged holder cannot skip it
-ok: a nested call runs under the outer lock
-ok: a running dev container of another project refuses every start
-ok: a dev container of the wrapper's own project does not refuse, and refuses a wrapper of another project
-ok: an uncapped dc container refuses every start (exit 4)
-ok: the budget is judged on the running total, inclusive at 3.00 CPUs and 5120 MiB
-test_run_exclusive: passed

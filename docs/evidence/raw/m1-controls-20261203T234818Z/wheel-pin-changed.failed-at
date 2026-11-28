@@ -1,1 +1,0 @@
->       assert re.search(r"^\./vendor/data_contracts_toolkit-0\.1\.0-py3-none-any\.whl \\\n"
