@@ -146,7 +146,7 @@ control schema-refuses-other-resource-types src/contract_impact/schemas/report.v
 control analysis-in-manifest-order src/contract_impact/lineage.py \
   '    for key in analysis_order(manifest, resolve_leaf):' \
   '    for key in manifest.nodes:' \
-  "$PM::test_an_order_cell[wrong-reader-sorts-first-hard-coded]" \
+  "$PM::test_an_order_cell[correct-reader-sorts-first-hard-coded]" \
   'assert (result.exit_code, result.complete) == OUTCOME[outcome]' "${compose_env[@]}"
 
 control upstream-columns-taken-on-trust src/contract_impact/lineage.py \
