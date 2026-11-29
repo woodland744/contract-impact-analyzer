@@ -1,0 +1,21 @@
+F
+=================================== FAILURES ===================================
+_ test_a_named_window_makes_its_partition_and_order_indirect_for_the_column_that_uses_it _
+
+    def test_a_named_window_makes_its_partition_and_order_indirect_for_the_column_that_uses_it():
+        result = analyze("select t.a, row_number() over w as r, lead(t.b) over w as nxt from wh.t as t "
+                         "window w as (partition by t.c order by t.k)")
+        assert result.unresolved is None
+        assert result.edges["a"] == {"t.a": DIRECT}
+>       assert result.edges["r"] == {"t.c": INDIRECT, "t.k": INDIRECT}
+E       AssertionError: assert {} == {'t.c': 'indi...': 'indirect'}
+E         
+E         Right contains 2 more items:
+E         {'t.c': 'indirect', 't.k': 'indirect'}
+E         Use -v to get more diff
+
+tests/test_lineage_semantics.py:114: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_lineage_semantics.py::test_a_named_window_makes_its_partition_and_order_indirect_for_the_column_that_uses_it
+!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+1 failed in 0.13s

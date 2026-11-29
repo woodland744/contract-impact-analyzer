@@ -1,0 +1,270 @@
+bash scripts/run_project.sh ci ci-steps
+run_project: dc-contract-impact-analyzer-run-ci-20261204t075657z-b552cd
+make[1]: Entering directory '/work/projects/cia-fresh-m3'
+bash scripts/build_images.sh
+build_images: tree 0062dc7ad2e74a4d5482e8d96684a266d5fdc899
+#0 building with "default" instance using docker driver
+
+#1 [gen internal] load build definition from Dockerfile
+#1 transferring dockerfile: 2.37kB done
+#1 DONE 0.1s
+
+#2 [oracle internal] load build definition from Dockerfile
+#2 transferring dockerfile: 2.37kB done
+#2 ...
+
+#3 [dev internal] load build definition from Dockerfile
+#3 transferring dockerfile: 2.37kB done
+#3 DONE 0.2s
+
+#2 [oracle internal] load build definition from Dockerfile
+#2 DONE 0.2s
+
+#4 [dev internal] load metadata for docker.io/library/python:3.12-slim-trixie@sha256:a6e34c598f2467ed0e9a8d349809fcd8b5c603269512df273a0bb1784edc11b1
+#4 DONE 0.1s
+
+#5 [gen internal] load .dockerignore
+#5 transferring context: 275B done
+#5 ...
+
+#6 [dev internal] load .dockerignore
+#6 transferring context: 275B done
+#6 DONE 0.1s
+
+#7 [dev internal] load build context
+#7 DONE 0.0s
+
+#5 [gen internal] load .dockerignore
+#5 DONE 0.2s
+
+#8 [gen internal] load build context
+#8 DONE 0.0s
+
+#9 [oracle internal] load .dockerignore
+#9 transferring context: 275B done
+#9 DONE 0.3s
+
+#10 [gen base 1/2] FROM docker.io/library/python:3.12-slim-trixie@sha256:a6e34c598f2467ed0e9a8d349809fcd8b5c603269512df273a0bb1784edc11b1
+#10 resolve docker.io/library/python:3.12-slim-trixie@sha256:a6e34c598f2467ed0e9a8d349809fcd8b5c603269512df273a0bb1784edc11b1
+#10 resolve docker.io/library/python:3.12-slim-trixie@sha256:a6e34c598f2467ed0e9a8d349809fcd8b5c603269512df273a0bb1784edc11b1 0.1s done
+#10 DONE 0.1s
+
+#8 [gen internal] load build context
+#8 transferring context: 93.95kB done
+#8 DONE 0.2s
+
+#7 [dev internal] load build context
+#7 transferring context: 64.45kB done
+#7 DONE 0.1s
+
+#11 [oracle internal] load build context
+#11 transferring context: 3.32kB 0.0s done
+#11 DONE 0.2s
+
+#12 [dev dev 4/5] RUN printf '#!/bin/sh\nexec python -m contract_impact "$@"\n' > /usr/local/bin/contract-impact  && chmod 0755 /usr/local/bin/contract-impact
+#12 CACHED
+
+#13 [dev base 2/2] RUN groupadd -g "1000" app && useradd -u "1000" -g "1000" -m -d /home/app app
+#13 CACHED
+
+#14 [dev dev 1/5] COPY requirements.lock /tmp/requirements.lock
+#14 CACHED
+
+#15 [dev dev 2/5] COPY vendor/ /tmp/vendor/
+#15 CACHED
+
+#16 [dev dev 3/5] RUN cd /tmp && pip install --no-cache-dir --require-hashes -r /tmp/requirements.lock  && rm -rf /tmp/requirements.lock /tmp/vendor
+#16 CACHED
+
+#17 [dev dev 5/5] WORKDIR /workspace
+#17 CACHED
+
+#18 [oracle oracle 2/4] COPY oracle/manifest.py /opt/oracle-manifest.py
+#18 CACHED
+
+#19 [oracle oracle 1/4] RUN mkdir /oracle
+#19 CACHED
+
+#20 [oracle oracle 3/4] RUN python /opt/oracle-manifest.py /opt/oracle-image.json /opt/oracle-env.json
+#20 CACHED
+
+#21 [gen gen 1/3] COPY requirements-gen.lock /tmp/requirements-gen.lock
+#21 CACHED
+
+#13 [gen base 2/2] RUN groupadd -g "1000" app && useradd -u "1000" -g "1000" -m -d /home/app app
+#13 CACHED
+
+#22 [gen gen 2/3] RUN pip install --no-cache-dir --require-hashes -r /tmp/requirements-gen.lock && rm /tmp/requirements-gen.lock  && mkdir /gen
+#22 CACHED
+
+#23 [gen gen 3/3] WORKDIR /gen
+#23 CACHED
+
+#24 [oracle oracle 4/4] WORKDIR /oracle
+#24 CACHED
+
+#25 [dev] exporting to image
+#25 exporting layers done
+#25 exporting manifest sha256:38fdeeced35359a06c65946b48ce0132d55a82869ef107b3399eab62825cf53c 0.0s done
+#25 exporting config sha256:704dd5ca839e4cb002f8cae6d0f206c8289f4738c5215aacf49f31a323bea793 0.0s done
+#25 exporting attestation manifest sha256:199e1801c8384ab3224a89e5be03548911cec29fd49aff4cd244417ef5295f62
+#25 exporting attestation manifest sha256:199e1801c8384ab3224a89e5be03548911cec29fd49aff4cd244417ef5295f62 0.1s done
+#25 exporting manifest list sha256:0e2dba7088c2f7fa6c05870875f68b56aa0401322ab13f009707e2b90b7d0ee1
+#25 exporting manifest list sha256:0e2dba7088c2f7fa6c05870875f68b56aa0401322ab13f009707e2b90b7d0ee1 0.0s done
+#25 naming to docker.io/library/dc-contract-impact-analyzer-dev:local 0.1s done
+#25 unpacking to docker.io/library/dc-contract-impact-analyzer-dev:local
+#25 ...
+
+#26 [oracle] exporting to image
+#26 exporting layers done
+#26 exporting manifest sha256:d80561b164c458a30cc08f5c98be2af31759e4bd6b6aec68c5c2744156374cbe 0.0s done
+#26 exporting config sha256:19214fe4a53bd3aec4676a0cc4958d0e2457970ff3aa99423185ed2b40fa9167 0.0s done
+#26 exporting attestation manifest sha256:cd2b8a06e9626b0081110f17937aafaa34adb8ab05cf33e2519af65ddcc05a6e 0.1s done
+#26 exporting manifest list sha256:bf0d37249f6ced36ae1a2f19a12410920664ebe7c86c2b1212e5df169e5daa3b 0.1s done
+#26 naming to docker.io/library/dc-contract-impact-analyzer-oracle:local 0.0s done
+#26 unpacking to docker.io/library/dc-contract-impact-analyzer-oracle:local 0.1s done
+#26 DONE 0.5s
+
+#27 [oracle] resolving provenance for metadata file
+#27 DONE 0.0s
+
+#28 [gen] exporting to image
+#28 exporting layers done
+#28 exporting manifest sha256:c15512c7add10de168384c351f887462846d0322455a0ac9c6b06b13e0ae8352 0.0s done
+#28 exporting config sha256:c3112f5dfaeb5c6897a2bba6da2945829e86d65e727d8b98bd4a4aee5cd38329 0.0s done
+#28 exporting attestation manifest sha256:fc54d32a80d21569b3f427364bc8df90bfffe6cc71f70893c7910baab5412ebc 0.1s done
+#28 exporting manifest list sha256:d721e4db2beb99fffc8253935c056d3f3a539456e899809e538af4153e5053d7 0.2s done
+#28 naming to docker.io/library/dc-contract-impact-analyzer-gen:local 0.0s done
+#28 unpacking to docker.io/library/dc-contract-impact-analyzer-gen:local
+#28 ...
+
+#25 [dev] exporting to image
+#25 unpacking to docker.io/library/dc-contract-impact-analyzer-dev:local 0.5s done
+#25 DONE 0.8s
+
+#29 [dev] resolving provenance for metadata file
+#29 DONE 0.0s
+
+#28 [gen] exporting to image
+#28 unpacking to docker.io/library/dc-contract-impact-analyzer-gen:local 1.7s done
+#28 DONE 2.1s
+
+#30 [gen] resolving provenance for metadata file
+#30 DONE 0.0s
+ dev  Built
+ gen  Built
+ oracle  Built
+make stack-work-steps FACTS=docs/evidence/raw/facts-20261204T075657Z
+make[2]: Entering directory '/work/projects/cia-fresh-m3'
+bash scripts/run_exclusive.sh --starts "dev oracle" check-compose-and-test -- bash scripts/check_stack.sh docs/evidence/raw/facts-20261204T075657Z-stack \
+	env CIA_FACTS=docs/evidence/raw/facts-20261204T075657Z-stack python -m pytest
+negative gen_mounts: failed as expected (the gen service's mounts differ from the pinned set or its access modes)
+negative gen_network: failed as expected (gen must have network_mode none and no networks)
+negative host_network: failed as expected (dev network_mode: host)
+negative oracle_mounts: failed as expected (the oracle service's mounts differ from the pinned set or its access modes)
+negative over_budget: failed as expected (tools needs 1.20 CPUs and 5376 MiB (budget 3.00 CPUs, 5120 MiB))
+negative privileged: failed as expected (dev privileged: True)
+negative repo_mount: failed as expected (oracle mounts the repo root or a directory above it)
+negative swap_not_capped: failed as expected (dev memswap_limit 2684354560 != mem_limit 1342177280)
+negative unlabelled: failed as expected (service dev)
+negative user_mismatch: failed as expected (dev runs as '0:0', expected '1000:1000')
+negative container_replaced: failed as expected
+negative dirty_tree: failed as expected
+negative stack_not_running: failed as expected
+negative stale_image_tree: failed as expected
+check_compose: passed
+budget: 1.20 CPUs and 1536 MiB with the start (budget 3.00 CPUs, 5120 MiB)
+log: /work/projects/cia-fresh-m3/docs/evidence/raw/check-compose-and-test-20261204T075701Z.log
+exit: 0
+make[2]: Leaving directory '/work/projects/cia-fresh-m3'
+make test-host-steps
+make[2]: Entering directory '/work/projects/cia-fresh-m3'
+bash scripts/run_exclusive.sh --starts "oracle gen" test-host -- bash scripts/run_host_tests.sh
+ok: the package mounted into site-packages fails the walk and is importable
+ok: a src/ module renamed inside /oracle fails the walk (the name layer sees nothing)
+ok: a src/ module renamed outside /oracle fails the walk by content alone
+ok: an image file replaced by a src/ module fails the walk by content alone
+ok: a directory that only starts like /sys is walked (only /proc, /sys and /dev themselves are skipped)
+ok: a src/ mount under /dev/shm, which the walk skips, fails the mount table
+ok: a PYTHON* variable the image does not set fails (its name only)
+ok: the check run without -I fails
+test_oracle_isolation: passed
+ok: clean passes (manifest-check passed (byte for byte))
+ok: one-byte-of-the-manifest fails with: manifest-check FAILED: the committed manifest differs from a fresh offline compile
+ok: one-byte-of-a-model-file fails with: manifest-check FAILED: the committed manifest differs from a fresh offline compile
+ok: normalisation-of-generated-at-removed fails with: manifest-check FAILED: the committed manifest differs from a fresh offline compile
+ok: clean-again passes (manifest-check passed (byte for byte))
+test_manifest_drift: passed
+budget: 1.20 CPUs and 1280 MiB with the start (budget 3.00 CPUs, 5120 MiB)
+log: /work/projects/cia-fresh-m3/docs/evidence/raw/test-host-20261204T075947Z.log
+exit: 0
+make[2]: Leaving directory '/work/projects/cia-fresh-m3'
+make oracle-check-steps
+make[2]: Entering directory '/work/projects/cia-fresh-m3'
+bash scripts/run_exclusive.sh --starts oracle oracle-check -- docker compose run --rm --no-deps oracle
+  "manifest_entries": 5588,
+  "mounts": [
+    "bin",
+    "binding.json",
+    "cases",
+    "expected"
+  ],
+  "mounts_ok": true,
+  "packages_importable": [],
+  "forbidden_paths": [],
+  "replay_cases": 10,
+  "replay_problems": [],
+  "uid": 1000,
+  "result": "passed"
+}
+budget: 0.20 CPUs and 256 MiB with the start (budget 3.00 CPUs, 5120 MiB)
+log: /work/projects/cia-fresh-m3/docs/evidence/raw/oracle-check-20261204T080214Z.log
+exit: 0
+make[2]: Leaving directory '/work/projects/cia-fresh-m3'
+make manifest-check-steps
+make[2]: Entering directory '/work/projects/cia-fresh-m3'
+bash scripts/run_exclusive.sh --starts gen manifest-check -- bash scripts/gen_manifest.sh check
+compile_manifest: wrote /gen/out/run.2qEUOy/manifest.json (659937 bytes)
+--- isolation.json
+{"connect_error": "OSError ENETUNREACH", "connect_probe": "192.0.2.1:5432", "interfaces": ["lo"]}
+--- cgroup.json (memory.events of the generator's own container, read after dbt)
+{"high": 0, "low": 0, "max": 0, "oom": 0, "oom_group_kill": 0, "oom_kill": 0}
+--- dbt-stdout.log
+08:02:19  Running with dbt=1.12.5
+08:02:19  Registered adapter: postgres=1.11.0
+08:02:21  Found 19 models, 13 data tests, 8 sources, 493 macros
+08:02:21  
+08:02:21  Concurrency: 1 threads (target='gen')
+08:02:21  
+--- fresh manifest sha256 74d7569f3a09c4e70b364970c8da7abcc8a76dda4ab6e5028780542682c62085
+--- committed manifest sha256 74d7569f3a09c4e70b364970c8da7abcc8a76dda4ab6e5028780542682c62085
+gen_manifest: manifest-check passed (byte for byte)
+budget: 1.00 CPUs and 1024 MiB with the start (budget 3.00 CPUs, 5120 MiB)
+log: /work/projects/cia-fresh-m3/docs/evidence/raw/manifest-check-20261204T080217Z.log
+exit: 0
+make[2]: Leaving directory '/work/projects/cia-fresh-m3'
+make readme-check-steps
+make[2]: Entering directory '/work/projects/cia-fresh-m3'
+bash scripts/run_exclusive.sh readme-check -- bash scripts/check_readme.sh README.md
+ok: command 1 exits 1 as documented
+ok: command 2 exits 0 as documented
+ok: command 3 exits 1 as documented
+check_readme: passed (3 commands)
+budget: 1.00 CPUs and 1280 MiB with the start (budget 3.00 CPUs, 5120 MiB)
+log: /work/projects/cia-fresh-m3/docs/evidence/raw/readme-check-20261204T080222Z.log
+exit: 0
+make[2]: Leaving directory '/work/projects/cia-fresh-m3'
+make evidence-header-steps FACTS=docs/evidence/raw/facts-20261204T075657Z STAMP=20261204T075657Z HEADER_FACTS=docs/evidence/raw/facts-20261204T075657Z-stack-after \
+	CHECKS="--check check-compose=passed --check test=passed --check test-host=passed --check oracle-check=passed --check manifest-check=passed --check readme-check=passed"
+make[2]: Entering directory '/work/projects/cia-fresh-m3'
+bash scripts/run_exclusive.sh evidence-header -- docker compose run --rm --no-deps dev python scripts/evidence.py header --expect-limits 1.00 1280 \
+	--facts docs/evidence/raw/facts-20261204T075657Z-stack-after --out docs/evidence/raw/header-20261204T075657Z.json --check check-compose=passed --check test=passed --check test-host=passed --check oracle-check=passed --check manifest-check=passed --check readme-check=passed
+evidence header: docs/evidence/raw/header-20261204T075657Z.json
+budget: 1.00 CPUs and 1280 MiB with the start (budget 3.00 CPUs, 5120 MiB)
+log: /work/projects/cia-fresh-m3/docs/evidence/raw/evidence-header-20261204T080227Z.log
+exit: 0
+make[2]: Leaving directory '/work/projects/cia-fresh-m3'
+make[1]: Leaving directory '/work/projects/cia-fresh-m3'
+run_project: tearing down dc-contract-impact-analyzer-run-ci-20261204t075657z-b552cd
+teardown: project dc-contract-impact-analyzer-run-ci-20261204t075657z-b552cd has no containers, networks or volumes left
+run_project: dc-contract-impact-analyzer-run-ci-20261204t075657z-b552cd torn down (exit 0); run exit 0

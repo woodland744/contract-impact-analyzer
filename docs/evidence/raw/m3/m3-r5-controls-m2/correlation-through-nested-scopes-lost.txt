@@ -1,0 +1,21 @@
+F
+=================================== FAILURES ===================================
+_ test_a_correlated_reference_inside_a_derived_table_of_a_subquery_depends_on_the_left_join _
+
+    def test_a_correlated_reference_inside_a_derived_table_of_a_subquery_depends_on_the_left_join():
+        result = analyze("select t.a from wh.t as t left join wh.u as u on u.k = t.k where exists "
+                         "(select 1 from (select m.a from wh.m as m where m.b = u.x) as d)")
+>       assert result.unresolved is None and result.rows == NESTED_ROWS
+E       AssertionError: assert (None is None and {'m.#rows', 'm.b', 'u.x'} == {'m.#rows', '... 'u.k', 'u.x'}
+E        +  where None = <contract_impact.lineage.NodeLineage object at 0x7608ae4f24e0>.unresolved
+E         
+E         Extra items in the right set:
+E         'u.k'
+E         't.k'
+E         Use -v to get more diff)
+
+tests/test_lineage_semantics.py:209: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_lineage_semantics.py::test_a_correlated_reference_inside_a_derived_table_of_a_subquery_depends_on_the_left_join
+!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+1 failed in 0.12s

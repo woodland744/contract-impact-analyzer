@@ -33,3 +33,7 @@ are `docs/evidence/m1.md`, `m2.md` and `m3.md`.
 | AE5 | `emitted_at` pattern: landed, unread, exit 0 | `tests/test_cases_e2e.py::test_the_report_equals_the_hand_written_impact_and_the_replay` | m3.md | **passed** |
 | AE6 | A planted star over the ledger: possibly impacted, incomplete, exit 2 | `tests/test_cases_e2e.py::test_the_report_equals_the_hand_written_impact_and_the_replay`, `tests/test_cli.py::test_unresolved_lineage_on_the_path_exits_2_and_is_never_read_as_no_impact` | m3.md | **passed** |
 | AE7 | A money-unit change: `review_required` and the amount columns reached | `tests/test_cases_e2e.py::test_the_report_equals_the_hand_written_impact_and_the_replay` | m3.md | **passed** |
+
+History: the rows were written at `1aba0e6` and their citations kept current through the review rounds; the commit each
+evidence log ran on is stated in `docs/evidence/m3.md` (rounds 2 to 5: `06de3ca`, `a4e1983`, `b519d94`, `f7ea32f`). Round 5
+changed no row: it untracked 484 uncited scratch files and added `tests/infra/test_tracked_files.sh`.

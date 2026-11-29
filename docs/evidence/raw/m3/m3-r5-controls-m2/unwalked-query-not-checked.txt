@@ -1,0 +1,25 @@
+F
+=================================== FAILURES ===================================
+_______ test_a_subquery_nobody_walks_in_any_other_position_fails_closed ________
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x76a1b0d7a780>
+
+    def test_a_subquery_nobody_walks_in_any_other_position_fails_closed(monkeypatch):
+        # the guard's own rule: a nested query of a completed scope is walked, or is exempt for a stated reason
+        original = lineage.SelectContext.subquery
+    
+        def forgetting(self, node, refs, touched, projection):
+            return None   # the walk "forgets" every subquery it meets
+    
+        monkeypatch.setattr(lineage.SelectContext, "subquery", forgetting)
+        result = analyze("select t.a from wh.t as t where t.k in (select u.k from wh.u as u)")
+        monkeypatch.setattr(lineage.SelectContext, "subquery", original)
+>       assert result.unresolved == "unsupported_construct"
+E       AssertionError: assert None == 'unsupported_construct'
+E        +  where None = <contract_impact.lineage.NodeLineage object at 0x76a1b0da9190>.unresolved
+
+tests/test_lineage_semantics.py:315: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_lineage_semantics.py::test_a_subquery_nobody_walks_in_any_other_position_fails_closed
+!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+1 failed in 0.12s

@@ -1,0 +1,30 @@
+F
+=================================== FAILURES ===================================
+_ test_human_text_escapes_line_separators_and_c1_controls_in_every_interpolated_value _
+
+sample = {'assumptions': [{'left_keys': ['stg_ledger.booked_at', 'stg_ledger.customer_id'], 'node': 'model:fct_booking', 'read'...'dbt_version': '1.12.5', 'manifest_schema': 'https://schemas.getdbt.com/dbt/manifest/v12.json'}, 'complete': True, ...}
+
+    def test_human_text_escapes_line_separators_and_c1_controls_in_every_interpolated_value(sample):
+        dirty = copy.deepcopy(sample)
+        nasty = "a" + chr(0x2028) + "b" + chr(0x85) + "c" + chr(0x1B) + "[31m" + chr(0xFEFF)
+        dirty["changed_fields"][0]["field"] = "/" + nasty
+        dirty["unresolved"] = [{"kind": "node", "id": "model:" + nasty, "code": "parse_error", "on_impacted_path": True}]
+        text = report.render_human(dirty)
+        for char in (chr(0x2028), chr(0x85), chr(0x1B), chr(0xFEFF)):
+>           assert char not in text
+E           AssertionError: assert '\u2028' not in 'contract-im...hing does.\n'
+E             
+E             '\u2028' is contained here:
+E                (1):
+E             
+E                 /a
+E             
+E               b...
+E             
+E             ...Full output truncated (71 lines hidden), use '-vv' to show
+
+tests/test_report.py:71: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_report.py::test_human_text_escapes_line_separators_and_c1_controls_in_every_interpolated_value
+!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+1 failed in 1.14s
