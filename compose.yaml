@@ -1,0 +1,108 @@
+name: dc-contract-impact-analyzer
+# The interactive project. CI and other runs override the name with
+# COMPOSE_PROJECT_NAME=dc-contract-impact-analyzer-run-<kind>-<stamp>-<random> through
+# scripts/run_project.sh, so each run's containers and network are its own (KTD2).
+#
+# Budget (KTD2): dev 1.00 CPU / 1280 MiB, oracle 0.20 CPU / 256 MiB; both together 1.20 CPUs and
+# 1536 MiB, within the track's 3 CPUs and 5 GiB, which scripts/check_compose.py enforces over every
+# running jobs.team=dc container. Swap is capped at the memory limit. The manifest generator (gen,
+# profile gen, 1.00 CPU / 1024 MiB) has no network at all (KTD5) and runs alone.
+
+x-build-labels: &build-labels
+  jobs.team: dc
+  jobs.repo: contract-impact-analyzer
+  # The git tree hash of HEAD the image was built from (scripts/build_images.sh); the compose
+  # check fails when a running image's label differs from HEAD (workspace rule).
+  jobs.tree: "${CIA_TREE:-unbuilt}"
+
+# Every container and network also carries its run's owner token: a teardown removes a run project
+# only if all of it carries the token of the run tearing it down. Images carry jobs.tree instead.
+x-labels: &labels
+  jobs.team: dc
+  jobs.repo: contract-impact-analyzer
+  jobs.run: "${CIA_RUN_OWNER:-interactive}"
+
+services:
+  dev:
+    build:
+      context: .
+      target: dev
+      args:
+        UID: "${UID:-1000}"
+        GID: "${GID:-1000}"
+      labels: *build-labels
+    image: dc-contract-impact-analyzer-dev:local
+    profiles: [tools]
+    user: "${UID:-1000}:${GID:-1000}"
+    init: true
+    cpus: 1.00
+    mem_limit: 1280m
+    memswap_limit: 1280m
+    labels: *labels
+    working_dir: /workspace
+    environment:
+      TZ: UTC
+    volumes:
+      - .:/workspace
+
+  # The manifest generator (KTD5): dbt-core and dbt-postgres, which exist nowhere else (R19). No
+  # network at all (network_mode: none). It mounts the vendored dbt project and its own scripts
+  # read-only and one writable output directory under the git-ignored build/; never the repo root.
+  gen:
+    build:
+      context: .
+      target: gen
+      args:
+        UID: "${UID:-1000}"
+        GID: "${GID:-1000}"
+      labels: *build-labels
+    image: dc-contract-impact-analyzer-gen:local
+    profiles: [gen]
+    user: "${UID:-1000}:${GID:-1000}"
+    init: true
+    cpus: 1.00
+    mem_limit: 1024m
+    memswap_limit: 1024m
+    labels: *labels
+    network_mode: none
+    working_dir: /gen
+    environment:
+      TZ: UTC
+    command: ["python", "-I", "/gen/bin/compile_manifest.py"]
+    volumes:
+      - ./fixtures/streaming/dbt:/gen/dbt:ro
+      - ./gen:/gen/bin:ro
+      - ./build/gen-out:/gen/out
+
+  # The replay oracle (KTD18): its own scripts, the hand-written expectations and cases, and the
+  # binding, read-only, nothing else. No repo mount and no src/; its image has the standard library
+  # only and none of this package.
+  oracle:
+    build:
+      context: .
+      target: oracle
+      args:
+        UID: "${UID:-1000}"
+        GID: "${GID:-1000}"
+      labels: *build-labels
+    image: dc-contract-impact-analyzer-oracle:local
+    profiles: [tools]
+    user: "${UID:-1000}:${GID:-1000}"
+    init: true
+    cpus: 0.20
+    mem_limit: 256m
+    memswap_limit: 256m
+    labels: *labels
+    working_dir: /oracle
+    environment:
+      TZ: UTC
+    command: ["python", "-I", "/oracle/bin/check.py"]
+    volumes:
+      - ./oracle:/oracle/bin:ro
+      - ./tests/expected:/oracle/expected:ro
+      - ./tests/cases:/oracle/cases:ro
+      - ./fixtures/streaming/binding.json:/oracle/binding.json:ro
+
+networks:
+  default:
+    labels: *labels

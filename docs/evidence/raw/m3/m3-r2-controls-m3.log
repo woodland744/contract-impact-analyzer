@@ -1,0 +1,17 @@
+ok: exit-precedence-swapped fails at: assert result.exit_code == 2 and "model:fct_booking" in result.impacted
+ok: compatible-changes-dropped fails at: assert result.fields == {"/status": ["definition"]}
+ok: left-join-rule-removed fails at: assert groups(record) == {k: {l: sorted(c) for l, c in v.items()} for k, v in expected["impacted"].items()}
+ok: toolkit-exit-code-unchecked fails at: with pytest.raises(AnalysisError) as caught:
+ok: placeholder-path-treated-as-field fails at: assert result.unresolved == [{"code": "field_name_unsupported", "id": "<?3>"}]
+ok: unresolved-on-path-read-as-no-impact fails at: assert (result.exit_code, result.complete, result.impacted) == (2, False, {})
+ok: assumptions-dropped-from-report fails at: assert [a["right"] for a in sample["assumptions"]] == ["c", "p"] and len(sample["notices"]) == 3
+ok: human-escape-off fails at: assert char not in text
+ok: argparse-exit-escapes fails at: assert command.main(["a", "b", "--manifest", "m", "--binding", "b"]) == 3
+ok: checklist-row-flipped fails at: assert mismatches(DOC.read_text("utf-8"), EXPECTED) == []
+ok: sql-relations-ignored-for-the-path fails at: assert (result.exit_code, result.complete) == (2, False)
+ok: unknown-relation-hides-known-ones fails at: assert found["query:mixed.sql"].unresolved == "unknown_relation" and found["query:mixed.sql"].relations == {"published_fct_booking"}
+ok: contract-parsed-after-the-toolkit fails at: assert (caught.value.role, caught.value.code) == (role, code)
+ok: toolkit-warning-dropped fails at: assert lines[1] == (
+ok: readme-exit-code-differs fails at: FAIL: command 1 exits 0, the README documents 1
+ok: readme-command-cannot-run fails at: FAIL: command 2 exits
+m3_controls: passed (every mutation failed its guarding test at the assertion under test)

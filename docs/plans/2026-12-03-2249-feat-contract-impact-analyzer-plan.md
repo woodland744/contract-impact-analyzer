@@ -590,7 +590,15 @@ contract-impact-analyzer/
 - **Dependencies:** U7, U8, U9.
 - **Files:** `src/contract_impact/impact.py`, `src/contract_impact/report.py`, `src/contract_impact/cli.py`, `src/contract_impact/__main__.py`, `src/contract_impact/schemas/report.v1.json`, `docs/report-format.md`, `tests/test_impact.py`, `tests/test_report.py`, `tests/test_cli.py`, `tests/test_canary.py`.
 - **Approach:** implement KTD14, KTD15 and KTD16. The exit code follows R14, whose labeled Key Decision governs it.
+- **User-approved change (2026-12-04, M2 review; see `docs/decisions/0005`):** the report states the fan-out assumption of KTD12
+  (a left join repeats a left row once per right-side match; at most one match is assumed). It has an `assumptions` section
+  listing, for each impacted node, every left join where the assumption was made (the right alias, `read`, the relations and the
+  key columns on both sides, from the lineage's `assumptions`: every left join whose condition is not a row dependency of the
+  node, read by projection columns or by nothing), in deterministic order, and the human text carries a standing note
+  that fan-out is not modelled. It changes neither the exit code nor `complete`; `docs/report-format.md` and `report.v1.json`
+  describe it, and the replay's expected `assumptions` per case are what the end-to-end cases compare.
 - **Test scenarios:**
+  - The `assumptions` section lists a planted unread left join (`read` false) and a join read only by projection columns (`read` true) with their keys, lists nothing for a join a row clause reads, and leaves the exit code and `complete` unchanged; the human text carries the note.
   - Covers AE3. Exit 1, with `fct_booking.status` direct and its `accepted_values` test reached.
   - Covers AE6. Exit 2, with the planted node and its descendants possibly impacted and `complete` false.
   - Precedence:

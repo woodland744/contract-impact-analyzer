@@ -1,0 +1,28 @@
+test -n "m3" && [[ "m3" =~ ^m[1-3]$ ]]
+bash scripts/run_project.sh m3 controls-steps M=m3
+run_project: dc-contract-impact-analyzer-run-m3-20261204t054337z-9b4f0d
+make[1]: Entering directory '/work/projects/cia-fresh-m3'
+test -d docs/evidence/raw/facts-20261204T054337Z || bash scripts/docker_facts.sh docs/evidence/raw/facts-20261204T054337Z
+bash scripts/run_exclusive.sh --starts "dev gen" m3-controls -- bash scripts/m3_controls.sh docs/evidence/raw/facts-20261204T054337Z
+  git switch -
+
+Turn off this advice by setting config variable advice.detachedHead to false
+
+ok: exit-precedence-swapped fails at: assert result.exit_code == 2 and "model:fct_booking" in result.impacted
+ok: compatible-changes-dropped fails at: assert result.fields == {"/status": ["definition"]}
+ok: left-join-rule-removed fails at: assert groups(record) == {k: {l: sorted(c) for l, c in v.items()} for k, v in expected["impacted"].items()}
+ok: toolkit-exit-code-unchecked fails at: with pytest.raises(AnalysisError) as caught:
+ok: placeholder-path-treated-as-field fails at: assert result.unresolved == [{"code": "field_name_unsupported", "id": "<?3>"}]
+ok: unresolved-on-path-read-as-no-impact fails at: assert (result.exit_code, result.complete, result.impacted) == (2, False, {})
+ok: assumptions-dropped-from-report fails at: assert [a["right"] for a in sample["assumptions"]] == ["c", "p"] and len(sample["notices"]) == 3
+ok: human-escape-off fails at: assert char not in text
+ok: argparse-exit-escapes fails at: assert command.main(["a", "b", "--manifest", "m", "--binding", "b"]) == 3
+ok: checklist-row-flipped fails at: assert mismatches(DOC.read_text("utf-8"), EXPECTED) == []
+m3_controls: passed (every mutation failed its guarding test at the assertion under test)
+budget: 2.00 CPUs and 2304 MiB with the start (budget 3.00 CPUs, 5120 MiB)
+log: /work/projects/cia-fresh-m3/docs/evidence/raw/m3-controls-20261204T054339Z.log
+exit: 0
+make[1]: Leaving directory '/work/projects/cia-fresh-m3'
+run_project: tearing down dc-contract-impact-analyzer-run-m3-20261204t054337z-9b4f0d
+teardown: project dc-contract-impact-analyzer-run-m3-20261204t054337z-9b4f0d has no containers, networks or volumes left
+run_project: dc-contract-impact-analyzer-run-m3-20261204t054337z-9b4f0d torn down (exit 0); run exit 0

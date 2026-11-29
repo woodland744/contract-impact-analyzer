@@ -1,0 +1,4 @@
+{"case": "breaking-channel", "covers": ["AE2"],
+ "new_contract": "fixtures/contracts/examples/breaking/booking-event.contract.yaml",
+ "edits": ["/schema/properties/channel", "/schema/required", "/version"],
+ "changed_fields": ["/channel"], "whole_record": false, "override": null}

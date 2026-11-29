@@ -1,0 +1,21 @@
+F
+=================================== FAILURES ===================================
+____________ test_every_recorded_file_exists_with_its_recorded_hash ____________
+
+    def test_every_recorded_file_exists_with_its_recorded_hash():
+        assert SOURCES
+        for entry in SOURCES:
+            path = REPO / entry["target"]
+            assert path.is_file(), entry["target"]
+>           assert sha256(path) == entry["sha256"], entry["target"]
+E           AssertionError: fixtures/streaming/dbt/models/staging/stg_ledger.sql
+E           assert 'f403f6bc005e...f6144ebd7d6e5' == '7d9c3f784298...3253feaba1514'
+E             
+E             - 7d9c3f7842986efa86290dfb40b53eb2f02ee802edeff0e75403253feaba1514
+E             + f403f6bc005e2827810f1cde91a66f2b868d59b3a415ede811bf6144ebd7d6e5
+
+tests/test_fixtures.py:26: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_fixtures.py::test_every_recorded_file_exists_with_its_recorded_hash
+!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+1 failed in 0.04s

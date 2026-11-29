@@ -1,0 +1,4 @@
+{"case": "emitted-at-pattern", "covers": ["AE5"], "new_contract": "new.contract.yaml",
+ "edits": ["/schema/properties/emitted_at/$ref", "/schema/properties/emitted_at/pattern",
+           "/schema/properties/emitted_at/type"],
+ "changed_fields": ["/emitted_at"], "whole_record": false, "override": null}

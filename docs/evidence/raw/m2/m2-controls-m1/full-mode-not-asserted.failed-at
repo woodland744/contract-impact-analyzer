@@ -1,0 +1,1 @@
+>       assert group.endswith("where false\n")

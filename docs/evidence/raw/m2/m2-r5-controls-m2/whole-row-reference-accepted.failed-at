@@ -1,0 +1,1 @@
+>       assert analyze(sql).unresolved == "unsupported_construct"

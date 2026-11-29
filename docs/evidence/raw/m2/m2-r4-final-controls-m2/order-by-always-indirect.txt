@@ -1,0 +1,20 @@
+F
+=================================== FAILURES ===================================
+_ test_distinct_on_and_its_order_by_are_row_dependencies_and_a_plain_order_by_is_not _
+
+    def test_distinct_on_and_its_order_by_are_row_dependencies_and_a_plain_order_by_is_not():
+        on = analyze("select distinct on (t.k) t.a from wh.t as t order by t.k, t.b desc")
+        assert on.rows == {"t.k", "t.b"}
+        plain = analyze("select t.a from wh.t as t order by t.b")
+>       assert plain.rows == set()
+E       AssertionError: assert {'t.b'} == set()
+E         
+E         Extra items in the left set:
+E         't.b'
+E         Use -v to get more diff
+
+tests/test_lineage.py:96: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_lineage.py::test_distinct_on_and_its_order_by_are_row_dependencies_and_a_plain_order_by_is_not
+!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+1 failed in 0.30s

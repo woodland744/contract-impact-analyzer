@@ -1,0 +1,1 @@
+>       assert result.exit_code == 2 and "model:fct_booking" in result.impacted and "model:mart_booking_daily" in result.possibly

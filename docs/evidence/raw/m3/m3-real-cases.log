@@ -1,0 +1,16 @@
+bash scripts/run_project.sh py py-steps ARGS="scripts/m3_real_cases.py"
+run_project: dc-contract-impact-analyzer-run-py-20261204t053828z-d326d0
+make[1]: Entering directory '/work/projects/cia-fresh-m3'
+bash scripts/run_exclusive.sh py -- docker compose run --rm --no-deps dev python scripts/m3_real_cases.py
+ Network dc-contract-impact-analyzer-run-py-20261204t053828z-d326d0_default  Creating
+ Network dc-contract-impact-analyzer-run-py-20261204t053828z-d326d0_default  Created
+compatible-channel: exit 0, toolkit compatible (exit 0, codes []), reached 0 nodes and 0 columns, assumptions 0, report sha256 6fe8394787b54e96e6da6532808523cfcb5954c2215aa2f3677d81da826014f9
+breaking-channel: exit 0, toolkit incompatible (exit 1, codes ['required_added', 'witness_unavailable']), reached 0 nodes and 0 columns, assumptions 0, report sha256 5660ea4cd6c3eb4778aa6876612b5ef6427135c738a50a7ca505d10227a44fd2
+status-enum-added: exit 1, toolkit compatible (exit 0, codes []), reached 14 nodes and 40 columns, assumptions 2, report sha256 98c8530a4879f94b0db3ec1c8129b8ceae26279c3dcfbdaf6ac9fac054232e62
+budget: 1.00 CPUs and 1280 MiB with the start (budget 3.00 CPUs, 5120 MiB)
+log: /work/projects/cia-fresh-m3/docs/evidence/raw/py-20261204T053828Z.log
+exit: 0
+make[1]: Leaving directory '/work/projects/cia-fresh-m3'
+run_project: tearing down dc-contract-impact-analyzer-run-py-20261204t053828z-d326d0
+teardown: project dc-contract-impact-analyzer-run-py-20261204t053828z-d326d0 has no containers, networks or volumes left
+run_project: dc-contract-impact-analyzer-run-py-20261204t053828z-d326d0 torn down (exit 0); run exit 0

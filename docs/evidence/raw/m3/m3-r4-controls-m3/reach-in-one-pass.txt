@@ -1,0 +1,32 @@
+F
+=================================== FAILURES ===================================
+_______________________ test_a_node_cell[resolved-exact] _______________________
+
+tmp_path = PosixPath('/tmp/pytest-of-app/pytest-0/test_a_node_cell_resolved_exac0')
+name = 'resolved-exact'
+
+    @pytest.mark.parametrize("name", sorted(NODE_CELLS))
+    def test_a_node_cell(tmp_path, name):
+        code, options, outcome = NODE_CELLS[name]
+        manifest = plant(tmp_path, code, **options)
+>       judge(run(manifest, analyse(manifest)), KEY, outcome)
+
+tests/test_path_matrix.py:117: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+result = Impact(changed=[{'field': '/status', 'evidence': ['definition'], 'landing': 'columns', 'columns': ['status']}], impact...istory.natural_key', 'dim_property_history.valid_from', 'dim_property_history.valid_to']}], complete=True, exit_code=1)
+key = 'model:affected_group', outcome = 'R'
+
+    def judge(result, key, outcome):
+        assert (result.exit_code, result.complete) == OUTCOME[outcome], (result.exit_code, result.unresolved)
+>       assert (key in result.impacted, key in result.possibly) == {"R": (True, False), "P": (False, True), "O": (False, False)}[outcome]
+E       assert (False, False) == (True, False)
+E         
+E         At index 0 diff: False != True
+E         Use -v to get more diff
+
+tests/test_path_matrix.py:102: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_path_matrix.py::test_a_node_cell[resolved-exact] - assert (...
+!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+1 failed in 0.38s

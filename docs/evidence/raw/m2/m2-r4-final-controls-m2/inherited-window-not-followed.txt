@@ -1,0 +1,20 @@
+F
+=================================== FAILURES ===================================
+___ test_a_named_window_defined_from_another_keeps_the_partition_of_the_base ___
+
+    def test_a_named_window_defined_from_another_keeps_the_partition_of_the_base():
+        result = analyze("select row_number() over w2 as r from wh.t as t "
+                         "window w1 as (partition by t.b), w2 as (w1 order by t.c)")
+>       assert result.unresolved is None and result.edges["r"] == {"t.b": INDIRECT, "t.c": INDIRECT}
+E       AssertionError: assert (None is None and {} == {'t.b': 'indi...': 'indirect'}
+E        +  where None = <contract_impact.lineage.NodeLineage object at 0x7f5c5022b710>.unresolved
+E         
+E         Right contains 2 more items:
+E         {'t.b': 'indirect', 't.c': 'indirect'}
+E         Use -v to get more diff)
+
+tests/test_lineage_semantics.py:225: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_lineage_semantics.py::test_a_named_window_defined_from_another_keeps_the_partition_of_the_base
+!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+1 failed in 0.12s

@@ -1,0 +1,16 @@
+F
+=================================== FAILURES ===================================
+______ test_an_unqualified_column_over_a_source_and_a_model_is_ambiguous _______
+
+    def test_an_unqualified_column_over_a_source_and_a_model_is_ambiguous():
+>       assert analyze("select x from wh.s as s join wh.m as m on m.a = s.k").unresolved == "ambiguous_column"
+E       AssertionError: assert 'unknown_column' == 'ambiguous_column'
+E         
+E         - ambiguous_column
+E         + unknown_column
+
+tests/test_lineage_semantics.py:169: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_lineage_semantics.py::test_an_unqualified_column_over_a_source_and_a_model_is_ambiguous
+!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+1 failed in 0.11s

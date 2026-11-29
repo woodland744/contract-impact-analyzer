@@ -1,0 +1,6 @@
+{"case": "status-rule-extension", "covers": ["R4"], "new_contract": "new.contract.yaml",
+ "edits": ["/schema/x-status-by-event-type/booking_replayed"],
+ "changed_fields": ["/amount_minor", "/booked_at", "/booking_id", "/booking_version", "/currency", "/customer_id",
+                    "/emitted_at", "/event_id", "/event_time", "/event_type", "/property_id", "/schema_version",
+                    "/status"],
+ "whole_record": true, "override": null}

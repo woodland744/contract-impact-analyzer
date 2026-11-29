@@ -1,0 +1,81 @@
+ Network dc-contract-impact-analyzer-run-ci-20261204t013202z-35b93f_default  Creating
+ Network dc-contract-impact-analyzer-run-ci-20261204t013202z-35b93f_default  Created
+stack baseline:
+dev b7a4c7b9d5e851bd08d8d5f2703eea91680b18b0d34b1fbfbabeb0d61e8b94c0 2026-12-04T01:32:03.958483674Z 0
+oracle df6426290743da3a6dd74ec335b25f38aad679833cd8ba454170e1b98806f09c 2026-12-04T01:32:04.333338717Z 0
+dev: 1.00 CPUs, 1280 MiB
+oracle: 0.20 CPUs, 256 MiB
+tools: 1.20 CPUs, 1536 MiB
+gen: 1.00 CPUs, 1024 MiB
+containers: 2 checked
+running dc total: 1.20 CPUs, 1536 MiB
+negative bind_outside_repo: failed as expected (volume etc binds /etc)
+negative cap_add: failed as expected (dev cap_add: ['NET_ADMIN'])
+negative docker_socket: failed as expected (dev mounts /var/run/docker.sock)
+negative gen_mounts: failed as expected (the gen service's mounts differ from the pinned set or its access modes)
+negative gen_network: failed as expected (gen must have network_mode none and no networks)
+negative host_network: failed as expected (dev network_mode: host)
+negative oracle_mounts: failed as expected (the oracle service's mounts differ from the pinned set or its access modes)
+negative over_budget: failed as expected (tools needs 1.20 CPUs and 5376 MiB (budget 3.00 CPUs, 5120 MiB))
+negative privileged: failed as expected (dev privileged: True)
+negative repo_mount: failed as expected (oracle mounts the repo root or a directory above it)
+negative swap_not_capped: failed as expected (dev memswap_limit 2684354560 != mem_limit 1342177280)
+negative unlabelled: failed as expected (service dev)
+negative user_mismatch: failed as expected (dev runs as '0:0', expected '1000:1000')
+negative container_replaced: failed as expected
+negative dirty_tree: failed as expected
+negative stack_not_running: failed as expected
+negative stale_image_tree: failed as expected
+check_compose: passed
+============================= test session starts ==============================
+platform linux -- Python 3.12.15, pytest-9.1.1, pluggy-1.7.0
+rootdir: /workspace
+configfile: pyproject.toml
+testpaths: tests
+collected 391 items
+
+tests/infra/test_check_compose.py ...................................... [  9%]
+........................................................................ [ 28%]
+..................................                                       [ 36%]
+tests/infra/test_evidence.py .........................                   [ 43%]
+tests/infra/test_oracle_hardening.py .......                             [ 45%]
+tests/test_binding_fixture.py ......                                     [ 46%]
+tests/test_evidence_m1.py ...                                            [ 47%]
+tests/test_expectations_shape.py ....................................... [ 57%]
+..                                                                       [ 57%]
+tests/test_fixtures.py ......                                            [ 59%]
+tests/test_lineage.py .......................................            [ 69%]
+tests/test_lineage_expected.py ..........................                [ 75%]
+tests/test_manifest.py ........................                          [ 82%]
+tests/test_manifest_fixture.py ...............                           [ 85%]
+tests/test_no_line_splitting.py .......................                  [ 91%]
+tests/test_queries.py ........                                           [ 93%]
+tests/test_replay.py ..........                                          [ 96%]
+tests/test_text_hygiene.py ...                                           [ 97%]
+tests/test_toolkit_pin.py ...........                                    [100%]
+
+============================= 391 passed in 29.89s =============================
+dev: 1.00 CPUs, 1280 MiB
+oracle: 0.20 CPUs, 256 MiB
+tools: 1.20 CPUs, 1536 MiB
+gen: 1.00 CPUs, 1024 MiB
+containers: 2 checked
+running dc total: 1.20 CPUs, 1536 MiB
+negative bind_outside_repo: failed as expected (volume etc binds /etc)
+negative cap_add: failed as expected (dev cap_add: ['NET_ADMIN'])
+negative docker_socket: failed as expected (dev mounts /var/run/docker.sock)
+negative gen_mounts: failed as expected (the gen service's mounts differ from the pinned set or its access modes)
+negative gen_network: failed as expected (gen must have network_mode none and no networks)
+negative host_network: failed as expected (dev network_mode: host)
+negative oracle_mounts: failed as expected (the oracle service's mounts differ from the pinned set or its access modes)
+negative over_budget: failed as expected (tools needs 1.20 CPUs and 5376 MiB (budget 3.00 CPUs, 5120 MiB))
+negative privileged: failed as expected (dev privileged: True)
+negative repo_mount: failed as expected (oracle mounts the repo root or a directory above it)
+negative swap_not_capped: failed as expected (dev memswap_limit 2684354560 != mem_limit 1342177280)
+negative unlabelled: failed as expected (service dev)
+negative user_mismatch: failed as expected (dev runs as '0:0', expected '1000:1000')
+negative container_replaced: failed as expected
+negative dirty_tree: failed as expected
+negative stack_not_running: failed as expected
+negative stale_image_tree: failed as expected
+check_compose: passed

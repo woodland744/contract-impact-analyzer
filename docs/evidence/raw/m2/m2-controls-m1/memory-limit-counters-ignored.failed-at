@@ -1,0 +1,1 @@
+>           assert compile_manifest.memory_limit_problems(hit) == [counter]

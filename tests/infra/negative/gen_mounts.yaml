@@ -1,0 +1,5 @@
+# Negative control (KTD2): the implementation mounted into the manifest generator.
+services:
+  gen:
+    volumes:
+      - ./src:/gen/src:ro

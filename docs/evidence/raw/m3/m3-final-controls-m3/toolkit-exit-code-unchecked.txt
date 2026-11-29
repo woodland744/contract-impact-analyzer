@@ -1,0 +1,19 @@
+F
+=================================== FAILURES ===================================
+_ test_a_result_that_disagrees_with_the_process_or_the_format_is_refused[exit-differs-toolkit_result_mismatch] _
+
+tmp_path = PosixPath('/tmp/pytest-of-app/pytest-0/test_a_result_that_disagrees_w0')
+mode = 'exit-differs', code = 'toolkit_result_mismatch'
+
+    @pytest.mark.parametrize(("mode", "code"), [("mismatch", "toolkit_result_mismatch"), ("version2", "toolkit_result_mismatch"),
+                                                ("exit-differs", "toolkit_result_mismatch"), ("garbage", "toolkit_result_mismatch")])
+    def test_a_result_that_disagrees_with_the_process_or_the_format_is_refused(tmp_path, mode, code):
+>       with pytest.raises(AnalysisError) as caught:
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E       Failed: DID NOT RAISE AnalysisError
+
+tests/test_toolkit_run.py:89: Failed
+=========================== short test summary info ============================
+FAILED tests/test_toolkit_run.py::test_a_result_that_disagrees_with_the_process_or_the_format_is_refused[exit-differs-toolkit_result_mismatch]
+!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+1 failed in 0.11s

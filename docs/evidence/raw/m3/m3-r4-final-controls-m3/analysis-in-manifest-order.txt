@@ -1,0 +1,34 @@
+F
+=================================== FAILURES ===================================
+__________ test_an_order_cell[correct-reader-sorts-first-hard-coded] ___________
+
+tmp_path = PosixPath('/tmp/pytest-of-app/pytest-0/test_an_order_cell_correct_rea0')
+kind = 'correct', names = 'reader-sorts-first', by_ref = False
+
+    @pytest.mark.parametrize("by_ref", [True, False], ids=["ref", "hard-coded"])
+    @pytest.mark.parametrize("names", sorted(NAMES))
+    @pytest.mark.parametrize("kind", sorted(DOWN_CELLS))
+    def test_an_order_cell(tmp_path, kind, names, by_ref):
+        manifest, down, up, outcome = pair(tmp_path, kind, names, by_ref)
+        result = run(manifest, analyse(manifest))
+>       judge(result, down, outcome)
+
+tests/test_path_matrix.py:283: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+result = Impact(changed=[{'field': '/status', 'evidence': ['definition'], 'landing': 'columns', 'columns': ['status']}], impact...story.natural_key', 'dim_property_history.valid_from', 'dim_property_history.valid_to']}], complete=False, exit_code=2)
+key = 'model:aa_down', outcome = 'R'
+
+    def judge(result, key, outcome):
+>       assert (result.exit_code, result.complete) == OUTCOME[outcome], (result.exit_code, result.unresolved)
+E       AssertionError: (2, [{'kind': 'node', 'id': 'model:aa_down', 'code': 'upstream_columns_unknown', 'on_impacted_path': True}])
+E       assert (2, False) == (1, True)
+E         
+E         At index 0 diff: 2 != 1
+E         Use -v to get more diff
+
+tests/test_path_matrix.py:101: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_path_matrix.py::test_an_order_cell[correct-reader-sorts-first-hard-coded]
+!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+1 failed in 0.36s

@@ -1,0 +1,20 @@
+F
+=================================== FAILURES ===================================
+__________________ test_the_manifest_is_compiled_in_full_mode __________________
+
+manifest = {'child_map': {'model.booking_analytics.affected': [], 'model.booking_analytics.affected_group': [], 'model.booking_an..., 'name': '__overview__', 'original_file_path': 'docs/overview.md', 'package_name': 'dbt', ...}}, 'exposures': {}, ...}
+
+    def test_the_manifest_is_compiled_in_full_mode(manifest):
+        """KTD5: no build_mode var is passed, so the project default (full) applies, and what the compiled SQL
+        shows depends on it: affected_group is empty in full mode, and the mart carries nothing forward from it."""
+        group = manifest["nodes"]["model.booking_analytics.affected_group"]["compiled_code"]
+>       assert group.endswith("where false\n")
+E       assert False
+E        +  where False = <built-in method endswith of str object at 0x58c4217b3780>('where false\n')
+E        +    where <built-in method endswith of str object at 0x58c4217b3780> = "-- The mart groups (UTC date, region, currency) an incremental or backfill run recomputes\n-- (KTD9, KTD61): both the...n|currency'. Empty in full mode.\n\n\nselect 'impact_fixture'::text as run_id, null::text as kind, null::text as key\n".endswith
+
+tests/test_manifest_fixture.py:49: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_manifest_fixture.py::test_the_manifest_is_compiled_in_full_mode
+!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+1 failed in 0.05s

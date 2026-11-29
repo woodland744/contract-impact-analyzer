@@ -1,0 +1,2 @@
+>       judge(run(manifest, analyse(manifest)), KEY, outcome)
+>       assert (key in result.impacted, key in result.possibly) == {"R": (True, False), "P": (False, True), "O": (False, False)}[outcome]

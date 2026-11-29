@@ -1,0 +1,18 @@
+F
+=================================== FAILURES ===================================
+_______ test_a_recursive_cte_reaches_a_fixpoint_a_single_pass_would_miss _______
+
+    def test_a_recursive_cte_reaches_a_fixpoint_a_single_pass_would_miss():
+        sql = ("with recursive r(a, b, c) as (select t.a, t.b, t.c from wh.t as t union all "
+               "select r.b, r.c, r.a from r join wh.u as u on u.k = r.a) select r.a, r.b, r.c from r")
+        result = analyze(sql)
+        everything = {"t.a", "t.b", "t.c"}
+>       assert result.unresolved is None
+E       AssertionError: assert 'unknown_column' is None
+E        +  where 'unknown_column' = <contract_impact.lineage.NodeLineage object at 0x7a0a95173590>.unresolved
+
+tests/test_lineage.py:148: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_lineage.py::test_a_recursive_cte_reaches_a_fixpoint_a_single_pass_would_miss
+!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+1 failed in 0.32s

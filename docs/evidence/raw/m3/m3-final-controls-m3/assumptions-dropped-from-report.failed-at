@@ -1,0 +1,1 @@
+>       assert [a["right"] for a in sample["assumptions"]] == ["c", "p"] and len(sample["notices"]) == 3

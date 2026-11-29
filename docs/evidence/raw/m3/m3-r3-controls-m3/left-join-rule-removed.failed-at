@@ -1,0 +1,1 @@
+>       assert groups(record) == {k: {l: sorted(c) for l, c in v.items()} for k, v in expected["impacted"].items()}

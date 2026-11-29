@@ -1,0 +1,23 @@
+ Network dc-contract-impact-analyzer-run-test-20261204t005900z-a0c3bc_default  Creating
+ Network dc-contract-impact-analyzer-run-test-20261204t005900z-a0c3bc_default  Created
+============================= test session starts ==============================
+platform linux -- Python 3.12.15, pytest-9.1.1, pluggy-1.7.0
+rootdir: /workspace
+configfile: pyproject.toml
+testpaths: tests
+collected 239 items
+
+tests/infra/test_check_compose.py ...................................... [ 15%]
+........................................................................ [ 46%]
+..................................                                       [ 60%]
+tests/infra/test_evidence.py .........................                   [ 70%]
+tests/infra/test_oracle_hardening.py .......                             [ 73%]
+tests/test_binding_fixture.py ......                                     [ 76%]
+tests/test_evidence_m1.py ...                                            [ 77%]
+tests/test_fixtures.py ......                                            [ 79%]
+tests/test_manifest_fixture.py ...............                           [ 86%]
+tests/test_no_line_splitting.py ...................                      [ 94%]
+tests/test_text_hygiene.py ...                                           [ 95%]
+tests/test_toolkit_pin.py ...........                                    [100%]
+
+============================= 239 passed in 26.05s =============================

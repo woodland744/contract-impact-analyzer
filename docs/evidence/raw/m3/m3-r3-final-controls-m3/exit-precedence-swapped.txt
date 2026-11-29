@@ -1,0 +1,18 @@
+F
+=================================== FAILURES ===================================
+___________ test_impact_plus_an_unresolved_node_on_the_path_gives_2 ____________
+
+tmp_path = PosixPath('/tmp/pytest-of-app/pytest-0/test_impact_plus_an_unresolved0')
+
+    def test_impact_plus_an_unresolved_node_on_the_path_gives_2(tmp_path):
+        manifest, results = planted(tmp_path, "model.booking_analytics.mart_booking_daily", "select 1 from nowhere")
+        result = run(["/status"], manifest=manifest, results=results)
+>       assert result.exit_code == 2 and "model:fct_booking" in result.impacted and "model:mart_booking_daily" in result.possibly
+E       AssertionError: assert (1 == 2)
+E        +  where 1 = Impact(changed=[{'field': '/status', 'evidence': ['definition'], 'landing': 'columns', 'columns': ['status']}], impact...story.natural_key', 'dim_property_history.valid_from', 'dim_property_history.valid_to']}], complete=False, exit_code=1).exit_code
+
+tests/test_impact.py:106: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_impact.py::test_impact_plus_an_unresolved_node_on_the_path_gives_2
+!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+1 failed in 0.68s

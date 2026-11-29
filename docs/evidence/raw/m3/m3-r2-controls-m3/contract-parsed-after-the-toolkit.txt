@@ -1,0 +1,30 @@
+F
+=================================== FAILURES ===================================
+_ test_a_contract_that_does_not_parse_names_its_role_and_the_loaders_code_before_the_toolkit_runs[latin.contract.yaml-name: caf\xe9\n-invalid_utf8] _
+
+tmp_path = PosixPath('/tmp/pytest-of-app/pytest-0/test_a_contract_that_does_not_0')
+name = 'latin.contract.yaml', content = b'name: caf\xe9\n'
+code = 'invalid_utf8'
+
+    @pytest.mark.parametrize(("name", "content", "code"), [
+        ("latin.contract.yaml", b"name: caf\xe9\n", "invalid_utf8"),
+        ("dup.contract.yaml", b"name: a\nname: b\n", "duplicate_key"),
+        ("deep.contract.json", b"[" * 5000 + b"]" * 5000, "too_deep"),
+    ])
+    def test_a_contract_that_does_not_parse_names_its_role_and_the_loaders_code_before_the_toolkit_runs(tmp_path, name, content, code):
+        bad = tmp_path / name
+        bad.write_bytes(content)
+        for role, args in (("old", (bad, COMPATIBLE)), ("new", (BASELINE, bad))):
+            with pytest.raises(AnalysisError) as caught:
+                run(*args, workdir=str(tmp_path), command=[sys.executable, "-I", "-c", "raise SystemExit(99)"])
+>           assert (caught.value.role, caught.value.code) == (role, code)
+E           AssertionError: assert ('toolkit', 'toolkit_failed') == ('old', 'invalid_utf8')
+E             
+E             At index 0 diff: 'toolkit' != 'old'
+E             Use -v to get more diff
+
+tests/test_toolkit_run.py:155: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_toolkit_run.py::test_a_contract_that_does_not_parse_names_its_role_and_the_loaders_code_before_the_toolkit_runs[latin.contract.yaml-name: caf\xe9\n-invalid_utf8]
+!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+1 failed in 0.07s

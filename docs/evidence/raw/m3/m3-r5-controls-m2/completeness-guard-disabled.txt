@@ -1,0 +1,25 @@
+F
+=================================== FAILURES ===================================
+__ test_the_guard_fails_a_node_closed_when_the_walk_skips_a_column_reference ___
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x768277496690>
+
+    def test_the_guard_fails_a_node_closed_when_the_walk_skips_a_column_reference(monkeypatch):
+        original = lineage.SelectContext.visit
+    
+        def skipping_filters(self, node, mode, refs, touched, projection):
+            if isinstance(node, lineage.exp.Filter):
+                return   # the walk "forgets" an aggregate FILTER: its WHERE columns are never visited
+            return original(self, node, mode, refs, touched, projection)
+    
+        monkeypatch.setattr(lineage.SelectContext, "visit", skipping_filters)
+        result = analyze("select sum(t.a) filter (where t.b = 1) as s from wh.t as t")
+>       assert result.unresolved == "unsupported_construct" and result.edges == {}
+E       AssertionError: assert (None == 'unsupported_construct')
+E        +  where None = <contract_impact.lineage.NodeLineage object at 0x768277e3b920>.unresolved
+
+tests/test_lineage_semantics.py:263: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_lineage_semantics.py::test_the_guard_fails_a_node_closed_when_the_walk_skips_a_column_reference
+!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+1 failed in 0.14s

@@ -1,0 +1,24 @@
+F
+=================================== FAILURES ===================================
+_ test_constructs_the_walk_does_not_read_fail_closed[select t.a from wh.t as t qualify true] _
+
+sql = 'select t.a from wh.t as t qualify true'
+
+    @pytest.mark.parametrize("sql", [
+        "select t.a from wh.t as t union all select u.k from wh.u as u order by t.a limit 1",
+        "select t.a from wh.t as t qualify row_number() over (partition by t.b order by t.c) = 1",
+        "select t.a into new_table from wh.t as t",
+        "select t.a from wh.t as t qualify true",   # no column in it: only the allowlist can refuse this one
+        "select t.a from wh.t as t, lateral (select u.x from wh.u as u where u.k = t.k) as l",
+    ])
+    def test_constructs_the_walk_does_not_read_fail_closed(sql):
+>       assert analyze(sql).unresolved in {"unsupported_construct", "parse_error", "unknown_relation"}
+E       AssertionError: assert None in {'parse_error', 'unknown_relation', 'unsupported_construct'}
+E        +  where None = <contract_impact.lineage.NodeLineage object at 0x76a7abc01790>.unresolved
+E        +    where <contract_impact.lineage.NodeLineage object at 0x76a7abc01790> = analyze('select t.a from wh.t as t qualify true')
+
+tests/test_lineage_semantics.py:142: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_lineage_semantics.py::test_constructs_the_walk_does_not_read_fail_closed[select t.a from wh.t as t qualify true]
+!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+1 failed in 0.13s

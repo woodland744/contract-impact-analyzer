@@ -1,0 +1,19 @@
+{"expected_version": 1, "complete": false, "exit": 2, "not_landed": [], "impacted": {},
+ "assumptions": {},
+ "possibly_impacted": [
+  "model:affected", "model:fct_booking", "model:fct_booking_event", "model:fct_booking_fee",
+  "model:mart_booking_daily", "model:mart_fee_daily", "model:published_fct_booking",
+  "model:published_mart_booking_daily", "model:published_mart_fee_daily", "model:stg_ledger",
+  "model:unresolved_keys",
+  "test:accepted_values_fct_booking_status__confirmed__cancelled__deleted",
+  "test:accepted_values_unresolved_keys_kind__customer__property__fee_booking__reversal_parent",
+  "test:fee_rules", "test:manifest_counts", "test:marts_reconcile",
+  "test:not_null_fct_booking_customer_segment", "test:not_null_fct_booking_fee_property_region",
+  "test:not_null_fct_booking_property_region", "test:unique_grain_per_run",
+  "query:active_booking_value.sql", "query:bookings.sql", "query:cancellation_rate.sql",
+  "query:daily_trend_booking.sql", "query:daily_trend_fee.sql", "query:detail.sql",
+  "query:net_fee_revenue.sql"],
+ "engine_unresolved": {
+  "model:stg_ledger": "unexpandable_star", "model:affected": "unexpandable_star",
+  "model:fct_booking": "unexpandable_star", "model:fct_booking_event": "unexpandable_star",
+  "test:manifest_counts": "unexpandable_star", "test:unique_grain_per_run": "unexpandable_star"}}

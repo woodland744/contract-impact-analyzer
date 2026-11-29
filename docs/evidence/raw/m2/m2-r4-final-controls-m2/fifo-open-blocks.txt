@@ -1,0 +1,39 @@
+F
+=================================== FAILURES ===================================
+_______ test_a_fifo_swapped_in_after_the_walk_is_reported_not_waited_for _______
+
+tmp_path = PosixPath('/tmp/pytest-of-app/pytest-0/test_a_fifo_swapped_in_after_t0')
+
+    def test_a_fifo_swapped_in_after_the_walk_is_reported_not_waited_for(tmp_path):
+        import signal
+    
+        fifo = tmp_path / "pipe.sql"
+        os.mkfifo(fifo)
+    
+        def hung(*_):
+            raise AssertionError("reading the pipe hung")
+    
+        previous = signal.signal(signal.SIGALRM, hung)
+        signal.alarm(20)
+        try:
+>           assert queries.read_file(str(fifo)) == (None, "unreadable")
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+tests/test_queries.py:127: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+src/contract_impact/queries.py:28: in read_file
+    descriptor = os.open(path, os.O_RDONLY | os.O_NOFOLLOW)
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+_ = (14, <frame at 0x734f82b60660, file '/workspace/docs/evidence/raw/scratch.gTWYJa/repo/src/contract_impact/queries.py', line 29, code read_file>)
+
+    def hung(*_):
+>       raise AssertionError("reading the pipe hung")
+E       AssertionError: reading the pipe hung
+
+tests/test_queries.py:122: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_queries.py::test_a_fifo_swapped_in_after_the_walk_is_reported_not_waited_for
+!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+1 failed in 20.31s

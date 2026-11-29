@@ -1,0 +1,22 @@
+F
+=================================== FAILURES ===================================
+_ test_an_unresolved_model_that_reads_a_reached_relation_by_its_name_is_on_the_path _
+
+tmp_path = PosixPath('/tmp/pytest-of-app/pytest-0/test_an_unresolved_model_that_0')
+
+    def test_an_unresolved_model_that_reads_a_reached_relation_by_its_name_is_on_the_path(tmp_path):
+        # a hard-coded relation, not a ref: the manifest's depends_on does not list fct_booking, the SQL does
+        manifest, results = planted(tmp_path, "model.booking_analytics.fee_rejection", 'select m.nope from "booking"."wh"."fct_booking" as m')
+        assert "model.booking_analytics.fct_booking" not in manifest.nodes["model:fee_rejection"].depends_on
+        result = run(["/status"], manifest=manifest, results=results)
+>       assert (result.exit_code, result.complete) == (2, False)
+E       assert (1, True) == (2, False)
+E         
+E         At index 0 diff: 1 != 2
+E         Use -v to get more diff
+
+tests/test_impact.py:160: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_impact.py::test_an_unresolved_model_that_reads_a_reached_relation_by_its_name_is_on_the_path
+!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+1 failed in 0.66s

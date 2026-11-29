@@ -1,0 +1,108 @@
+{"expected_version": 1, "complete": true, "exit": 1, "not_landed": [],
+ "impacted": {
+  "model:stg_ledger": {
+   "/event_id=indirect": ["run_id"],
+   "/event_id=direct": ["event_id"],
+   "/booking_id=direct,/event_id=indirect": ["booking_id"],
+   "/booking_version=direct,/event_id=indirect": ["booking_version"],
+   "/event_id=indirect,/event_type=direct": ["event_type"],
+   "/event_id=indirect,/event_time=direct": ["event_time"],
+   "/booked_at=direct,/event_id=indirect": ["booked_at"],
+   "/customer_id=direct,/event_id=indirect": ["customer_id"],
+   "/event_id=indirect,/property_id=direct": ["property_id"],
+   "/event_id=indirect,/status=direct": ["status"],
+   "/amount_minor=direct,/event_id=indirect": ["amount_minor"],
+   "/currency=direct,/event_id=indirect": ["currency"]},
+  "model:fct_booking_event": {
+   "/event_id=indirect": ["run_id"],
+   "/event_id=direct": ["event_id"],
+   "/booking_id=direct,/event_id=indirect": ["booking_id"],
+   "/booking_version=direct,/event_id=indirect": ["booking_version"],
+   "/event_id=indirect,/event_type=direct": ["event_type"],
+   "/event_id=indirect,/event_time=direct": ["event_time"],
+   "/booked_at=direct,/event_id=indirect": ["booked_at"],
+   "/customer_id=direct,/event_id=indirect": ["customer_id"],
+   "/event_id=indirect,/property_id=direct": ["property_id"],
+   "/event_id=indirect,/status=direct": ["status"],
+   "/amount_minor=direct,/event_id=indirect": ["amount_minor"],
+   "/currency=direct,/event_id=indirect": ["currency"]},
+  "model:fct_booking": {
+   "/booking_id=indirect,/booking_version=indirect,/event_id=indirect": ["run_id"],
+   "/booking_id=direct,/booking_version=indirect,/event_id=indirect": ["booking_id"],
+   "/booking_id=indirect,/booking_version=direct,/event_id=indirect": ["booking_version"],
+   "/booking_id=indirect,/booking_version=indirect,/event_id=direct": ["event_id"],
+   "/booking_id=indirect,/booking_version=indirect,/event_id=indirect,/status=direct": ["status"],
+   "/amount_minor=direct,/booking_id=indirect,/booking_version=indirect,/event_id=indirect": ["amount_minor"],
+   "/booking_id=indirect,/booking_version=indirect,/currency=direct,/event_id=indirect": ["currency"],
+   "/booked_at=direct,/booking_id=indirect,/booking_version=indirect,/event_id=indirect": ["booked_at"],
+   "/booking_id=indirect,/booking_version=indirect,/customer_id=direct,/event_id=indirect": ["customer_id"],
+   "/booking_id=indirect,/booking_version=indirect,/event_id=indirect,/property_id=direct": ["property_id"],
+   "/booked_at=indirect,/booking_id=indirect,/booking_version=indirect,/customer_id=indirect,/event_id=indirect": ["customer_resolved", "customer_segment"],
+   "/booked_at=indirect,/booking_id=indirect,/booking_version=indirect,/event_id=indirect,/property_id=indirect": ["property_resolved", "property_region"]},
+  "model:fct_booking_fee": {
+   "/booking_id=direct,/booking_version=indirect,/event_id=indirect": ["booking_resolved"]},
+  "model:mart_booking_daily": {
+   "/booked_at=indirect,/booking_id=indirect,/booking_version=indirect,/currency=indirect,/event_id=indirect,/property_id=indirect,/status=indirect": ["run_id", "region", "bookings", "cancelled_bookings"],
+   "/booked_at=direct,/booking_id=indirect,/booking_version=indirect,/currency=indirect,/event_id=indirect,/property_id=indirect,/status=indirect": ["date"],
+   "/booked_at=indirect,/booking_id=indirect,/booking_version=indirect,/currency=direct,/event_id=indirect,/property_id=indirect,/status=indirect": ["currency"],
+   "/amount_minor=direct,/booked_at=indirect,/booking_id=indirect,/booking_version=indirect,/currency=indirect,/event_id=indirect,/property_id=indirect,/status=indirect": ["active_booking_value_minor"]},
+  "model:published_fct_booking": {
+   "/booking_id=indirect,/booking_version=indirect,/event_id=indirect": ["run_id"],
+   "/booking_id=direct,/booking_version=indirect,/event_id=indirect": ["booking_id"],
+   "/booking_id=indirect,/booking_version=direct,/event_id=indirect": ["booking_version"],
+   "/booking_id=indirect,/booking_version=indirect,/event_id=direct": ["event_id"],
+   "/booking_id=indirect,/booking_version=indirect,/event_id=indirect,/status=direct": ["status"],
+   "/amount_minor=direct,/booking_id=indirect,/booking_version=indirect,/event_id=indirect": ["amount_minor"],
+   "/booking_id=indirect,/booking_version=indirect,/currency=direct,/event_id=indirect": ["currency"],
+   "/booked_at=direct,/booking_id=indirect,/booking_version=indirect,/event_id=indirect": ["booked_at"],
+   "/booking_id=indirect,/booking_version=indirect,/customer_id=direct,/event_id=indirect": ["customer_id"],
+   "/booking_id=indirect,/booking_version=indirect,/event_id=indirect,/property_id=direct": ["property_id"],
+   "/booked_at=indirect,/booking_id=indirect,/booking_version=indirect,/customer_id=indirect,/event_id=indirect": ["customer_resolved", "customer_segment"],
+   "/booked_at=indirect,/booking_id=indirect,/booking_version=indirect,/event_id=indirect,/property_id=indirect": ["property_resolved", "property_region"]},
+  "model:published_mart_booking_daily": {
+   "/booked_at=indirect,/booking_id=indirect,/booking_version=indirect,/currency=indirect,/event_id=indirect,/property_id=indirect,/status=indirect": ["run_id", "region", "bookings", "cancelled_bookings"],
+   "/booked_at=direct,/booking_id=indirect,/booking_version=indirect,/currency=indirect,/event_id=indirect,/property_id=indirect,/status=indirect": ["date"],
+   "/booked_at=indirect,/booking_id=indirect,/booking_version=indirect,/currency=direct,/event_id=indirect,/property_id=indirect,/status=indirect": ["currency"],
+   "/amount_minor=direct,/booked_at=indirect,/booking_id=indirect,/booking_version=indirect,/currency=indirect,/event_id=indirect,/property_id=indirect,/status=indirect": ["active_booking_value_minor"]},
+  "model:unresolved_keys": {
+   "/booked_at=indirect,/booking_id=indirect,/booking_version=indirect,/customer_id=indirect,/event_id=indirect,/property_id=indirect": ["run_id", "kind"],
+   "/booked_at=indirect,/booking_id=indirect,/booking_version=indirect,/customer_id=direct,/event_id=indirect,/property_id=direct": ["key"],
+   "/booked_at=direct,/booking_id=indirect,/booking_version=indirect,/customer_id=indirect,/event_id=indirect,/property_id=indirect": ["as_of"],
+   "/booked_at=indirect,/booking_id=direct,/booking_version=indirect,/customer_id=indirect,/event_id=indirect,/property_id=indirect": ["referenced_by"]},
+  "test:accepted_values_fct_booking_status__confirmed__cancelled__deleted": {
+   "/booking_id=indirect,/booking_version=indirect,/event_id=indirect,/status=direct": ["status"]},
+  "test:not_null_fct_booking_customer_segment": {
+   "/booked_at=indirect,/booking_id=indirect,/booking_version=indirect,/customer_id=indirect,/event_id=indirect": ["customer_segment"]},
+  "test:not_null_fct_booking_property_region": {
+   "/booked_at=indirect,/booking_id=indirect,/booking_version=indirect,/event_id=indirect,/property_id=indirect": ["property_region"]},
+  "test:accepted_values_unresolved_keys_kind__customer__property__fee_booking__reversal_parent": {
+   "/booked_at=indirect,/booking_id=indirect,/booking_version=indirect,/customer_id=indirect,/event_id=indirect,/property_id=indirect": ["kind"]},
+  "test:manifest_counts": {"/event_id=indirect": ["problem"]},
+  "test:marts_reconcile": {
+   "/amount_minor=indirect,/booked_at=indirect,/booking_id=indirect,/booking_version=indirect,/currency=indirect,/event_id=indirect,/property_id=indirect,/status=indirect": ["problem"]},
+  "test:unique_grain_per_run": {
+   "/booked_at=indirect,/booking_id=indirect,/booking_version=indirect,/currency=indirect,/event_id=indirect,/property_id=indirect,/status=indirect": ["model", "copies"]},
+  "query:active_booking_value.sql": {
+   "/amount_minor=direct,/booked_at=indirect,/booking_id=indirect,/booking_version=indirect,/currency=indirect,/event_id=indirect,/property_id=indirect,/status=indirect": ["active_booking_value_minor"]},
+  "query:bookings.sql": {
+   "/booked_at=indirect,/booking_id=indirect,/booking_version=indirect,/currency=indirect,/event_id=indirect,/property_id=indirect,/status=indirect": ["bookings"]},
+  "query:cancellation_rate.sql": {
+   "/booked_at=indirect,/booking_id=indirect,/booking_version=indirect,/currency=indirect,/event_id=indirect,/property_id=indirect,/status=indirect": ["numerator", "denominator", "rate"]},
+  "query:daily_trend_booking.sql": {
+   "/booked_at=direct,/booking_id=indirect,/booking_version=indirect,/currency=indirect,/event_id=indirect,/property_id=indirect,/status=indirect": ["date"],
+   "/booked_at=indirect,/booking_id=indirect,/booking_version=indirect,/currency=indirect,/event_id=indirect,/property_id=indirect,/status=indirect": ["bookings", "cancelled_bookings"],
+   "/amount_minor=direct,/booked_at=indirect,/booking_id=indirect,/booking_version=indirect,/currency=indirect,/event_id=indirect,/property_id=indirect,/status=indirect": ["active_booking_value_minor"]},
+  "query:detail.sql": {
+   "/booked_at=indirect,/booking_id=indirect,/booking_version=indirect,/currency=indirect,/event_id=indirect,/property_id=indirect,/status=indirect": ["matching", "property_region"],
+   "/booked_at=indirect,/booking_id=direct,/booking_version=indirect,/currency=indirect,/event_id=indirect,/property_id=indirect,/status=indirect": ["booking_id"],
+   "/booked_at=indirect,/booking_id=indirect,/booking_version=direct,/currency=indirect,/event_id=indirect,/property_id=indirect,/status=indirect": ["booking_version"],
+   "/booked_at=indirect,/booking_id=indirect,/booking_version=indirect,/currency=indirect,/event_id=indirect,/property_id=indirect,/status=direct": ["status"],
+   "/amount_minor=direct,/booked_at=indirect,/booking_id=indirect,/booking_version=indirect,/currency=indirect,/event_id=indirect,/property_id=indirect,/status=indirect": ["amount_minor"],
+   "/booked_at=indirect,/booking_id=indirect,/booking_version=indirect,/currency=direct,/event_id=indirect,/property_id=indirect,/status=indirect": ["currency"],
+   "/booked_at=direct,/booking_id=indirect,/booking_version=indirect,/currency=indirect,/event_id=indirect,/property_id=indirect,/status=indirect": ["booked_at"],
+   "/booked_at=indirect,/booking_id=indirect,/booking_version=indirect,/currency=indirect,/customer_id=indirect,/event_id=indirect,/property_id=indirect,/status=indirect": ["customer_segment"]}
+ },
+ "assumptions": {
+   "model:fct_booking": [{"right": "c", "read": true, "relations": ["dim_customer_history"], "left_keys": ["stg_ledger.booked_at", "stg_ledger.customer_id"], "right_keys": ["dim_customer_history.natural_key", "dim_customer_history.valid_from", "dim_customer_history.valid_to"]}, {"right": "p", "read": true, "relations": ["dim_property_history"], "left_keys": ["stg_ledger.booked_at", "stg_ledger.property_id"], "right_keys": ["dim_property_history.natural_key", "dim_property_history.valid_from", "dim_property_history.valid_to"]}],
+   "model:fct_booking_fee": [{"right": "b", "read": true, "relations": ["fct_booking"], "left_keys": ["fee_decision.booking_id"], "right_keys": ["fct_booking.booking_id"]}, {"right": "p", "read": true, "relations": ["dim_property_history"], "left_keys": ["fee_decision.effective_at", "fee_decision.property_id"], "right_keys": ["dim_property_history.natural_key", "dim_property_history.valid_from", "dim_property_history.valid_to"]}]},
+ "possibly_impacted": [], "engine_unresolved": {}}

@@ -1,0 +1,25 @@
+F
+=================================== FAILURES ===================================
+_ test_a_change_the_toolkit_does_not_call_compatible_is_warned_about_directly_after_the_headline _
+
+cli = <function run_cli at 0x737fa0f99120>
+
+    def test_a_change_the_toolkit_does_not_call_compatible_is_warned_about_directly_after_the_headline(cli):
+        from helpers import FIXTURES
+    
+        breaking = FIXTURES / "contracts" / "examples" / "breaking" / "booking-event.contract.yaml"
+        result = cli(*standard(breaking, fmt="human"))
+        lines = result.out.split("\n")
+        assert result.code == 0 and lines[0] == "contract-impact 0.1.0: NO_IMPACT (exit 0), complete"
+>       assert lines[1] == ("WARNING: the toolkit says incompatible (exit 1); this exit code reports downstream reach only, "
+                            "so gate compatibility separately.")
+E       AssertionError: assert 'Toolkit 0.1....e at /channel' == 'WARNING: the...y separately.'
+E         
+E         - WARNING: the toolkit says incompatible (exit 1); this exit code reports downstream reach only, so gate compatibility separately.
+E         + Toolkit 0.1.0 says: incompatible (exit 1); required_added at /channel, witness_unavailable at /channel
+
+tests/test_cli.py:156: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_cli.py::test_a_change_the_toolkit_does_not_call_compatible_is_warned_about_directly_after_the_headline
+!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+1 failed in 1.20s

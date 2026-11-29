@@ -1,0 +1,21 @@
+F
+=================================== FAILURES ===================================
+__________ test_every_reference_bearing_kind_of_sqlglot_is_classified __________
+
+    def test_every_reference_bearing_kind_of_sqlglot_is_classified():
+        found = {name for name, cls in inspect.getmembers(exp, inspect.isclass)
+                 if issubclass(cls, exp.Expr) and DISCOVER.search(name) and not NOT_SYNTAX_OF_A_SELECT.search(name)}
+        classified = lineage.HANDLED_KINDS | lineage.INERT_KINDS | lineage.REJECTED_KINDS
+>       assert found - classified == set(), "classify these sqlglot node kinds in lineage.py"
+E       AssertionError: classify these sqlglot node kinds in lineage.py
+E       assert {'Lateral'} == set()
+E         
+E         Extra items in the left set:
+E         'Lateral'
+E         Use -v to get more diff
+
+tests/test_lineage_semantics.py:361: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_lineage_semantics.py::test_every_reference_bearing_kind_of_sqlglot_is_classified
+!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+1 failed in 0.11s

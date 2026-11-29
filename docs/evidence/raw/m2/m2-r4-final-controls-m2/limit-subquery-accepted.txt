@@ -1,0 +1,18 @@
+F
+=================================== FAILURES ===================================
+____ test_a_subquery_in_limit_fails_closed_by_itself_even_without_the_guard ____
+
+monkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x787fa59eb1a0>
+
+    def test_a_subquery_in_limit_fails_closed_by_itself_even_without_the_guard(monkeypatch):
+        monkeypatch.setattr(lineage.Walker, "check_complete", lambda self: None)
+        result = analyze("select t.a from wh.t as t order by t.b limit (select count(*) from wh.u as u)")
+>       assert result.unresolved == "unsupported_construct"
+E       AssertionError: assert None == 'unsupported_construct'
+E        +  where None = <contract_impact.lineage.NodeLineage object at 0x787fa59ea480>.unresolved
+
+tests/test_lineage_semantics.py:370: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_lineage_semantics.py::test_a_subquery_in_limit_fails_closed_by_itself_even_without_the_guard
+!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+1 failed in 0.12s

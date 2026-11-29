@@ -1,0 +1,19 @@
+F
+=================================== FAILURES ===================================
+__________ test_an_unreadable_directory_is_an_input_error_with_a_code __________
+
+tmp_path = PosixPath('/tmp/pytest-of-app/pytest-0/test_an_unreadable_directory_i0')
+
+    def test_an_unreadable_directory_is_an_input_error_with_a_code(tmp_path):
+        write(tmp_path, "locked/q.sql", "select 1 as x")
+        (tmp_path / "locked").chmod(0)
+        try:
+>           with pytest.raises(AnalysisError) as caught:
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+E           Failed: DID NOT RAISE AnalysisError
+
+tests/test_queries.py:107: Failed
+=========================== short test summary info ============================
+FAILED tests/test_queries.py::test_an_unreadable_directory_is_an_input_error_with_a_code
+!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+1 failed in 0.31s

@@ -1,0 +1,1 @@
+>       assert result.unresolved is None and result.rows == {"t.a", "u.k"}

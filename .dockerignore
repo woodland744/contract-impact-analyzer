@@ -1,0 +1,7 @@
+# The build context holds only what the images copy (the locks, the vendored wheel, the oracle's
+# manifest walk); the repo itself is bind-mounted at run time.
+*
+!requirements.lock
+!requirements-gen.lock
+!vendor/
+!oracle/manifest.py

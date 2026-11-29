@@ -1,0 +1,23 @@
+F
+=================================== FAILURES ===================================
+__ test_an_unknown_relation_does_not_hide_the_known_ones_the_query_also_reads __
+
+tmp_path = PosixPath('/tmp/pytest-of-app/pytest-0/test_an_unknown_relation_does_0')
+
+    def test_an_unknown_relation_does_not_hide_the_known_ones_the_query_also_reads(tmp_path):
+        write(tmp_path, "mixed.sql", "select u.x, m.status from public.unknown as u join published.fct_booking as m on m.booking_id = u.x")
+        found, _ = load(tmp_path)
+>       assert found["query:mixed.sql"].unresolved == "unknown_relation" and found["query:mixed.sql"].relations == {"published_fct_booking"}
+E       AssertionError: assert ('unknown_relation' == 'unknown_relation'
+E         
+E           unknown_relation and set() == {'published_fct_booking'}
+E         
+E         Extra items in the right set:
+E         'published_fct_booking'
+E         Use -v to get more diff)
+
+tests/test_queries.py:60: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_queries.py::test_an_unknown_relation_does_not_hide_the_known_ones_the_query_also_reads
+!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+1 failed in 0.28s

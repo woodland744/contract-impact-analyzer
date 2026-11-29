@@ -1,0 +1,22 @@
+F
+=================================== FAILURES ===================================
+____________ test_the_output_is_identical_under_hash_seeds_0_and_1 _____________
+
+    def test_the_output_is_identical_under_hash_seeds_0_and_1():
+        outputs = []
+        for seed in ("0", "1"):
+            done = subprocess.run([sys.executable, "-I", "-c", DUMP], cwd=REPO, capture_output=True, timeout=120,
+                                  env={"PATH": os.environ["PATH"], "PYTHONHASHSEED": seed})
+            assert done.returncode == 0, done.stderr
+            outputs.append(done.stdout)
+>       assert outputs[0] == outputs[1] and len(outputs[0]) > 1000
+E       assert (b'{"model:aff...y.#rows"]}}\n' == b'{"model:aff...vent_id"]}}\n'
+E         
+E         At index 892 diff: b'd' != b'l'
+E         Use -v to get more diff)
+
+tests/test_lineage.py:292: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_lineage.py::test_the_output_is_identical_under_hash_seeds_0_and_1
+!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+1 failed in 1.41s

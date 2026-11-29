@@ -1,0 +1,23 @@
+F
+=================================== FAILURES ===================================
+_ test_a_whole_row_reference_fails_closed[select to_jsonb(t) as j from wh.t as t] _
+
+sql = 'select to_jsonb(t) as j from wh.t as t'
+
+    @pytest.mark.parametrize("sql", [
+        "select to_jsonb(t) as j from wh.t as t",
+        "select row_to_json(t) as j from wh.t as t",
+        "select array_agg(t) as j from wh.t as t",
+        "select t::text as j from wh.t as t",
+    ])
+    def test_a_whole_row_reference_fails_closed(sql):
+>       assert analyze(sql).unresolved == "unsupported_construct"
+E       AssertionError: assert None == 'unsupported_construct'
+E        +  where None = <contract_impact.lineage.NodeLineage object at 0x7836a6021670>.unresolved
+E        +    where <contract_impact.lineage.NodeLineage object at 0x7836a6021670> = analyze('select to_jsonb(t) as j from wh.t as t')
+
+tests/test_lineage_semantics.py:302: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_lineage_semantics.py::test_a_whole_row_reference_fails_closed[select to_jsonb(t) as j from wh.t as t]
+!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+1 failed in 0.11s

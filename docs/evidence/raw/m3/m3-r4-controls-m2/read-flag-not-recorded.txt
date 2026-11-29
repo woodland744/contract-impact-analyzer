@@ -1,0 +1,17 @@
+F
+=================================== FAILURES ===================================
+__ test_a_left_join_read_only_by_projection_columns_is_listed_with_read_true ___
+
+    def test_a_left_join_read_only_by_projection_columns_is_listed_with_read_true():
+        result = analyze("select u.x from wh.t as t left join wh.u as u on u.k = t.k")
+>       assert result.assumptions == [entry("u", True, ["u"], ["t.k"], ["u.k"])]
+E       AssertionError: assert [{'right': 'u...['t.k'], ...}] == [{'right': 'u...['t.k'], ...}]
+E         
+E         At index 0 diff: {'right': 'u', 'read': False, 'relations': ['u'], 'left_keys': ['t.k'], 'right_keys': ['u.k']} != {'right': 'u', 'read': True, 'relations': ['u'], 'left_keys': ['t.k'], 'right_keys': ['u.k']}
+E         Use -v to get more diff
+
+tests/test_lineage_semantics.py:395: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_lineage_semantics.py::test_a_left_join_read_only_by_projection_columns_is_listed_with_read_true
+!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+1 failed in 0.11s

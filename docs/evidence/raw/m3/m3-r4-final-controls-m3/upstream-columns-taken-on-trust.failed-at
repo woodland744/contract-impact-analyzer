@@ -1,0 +1,1 @@
+>       assert results[KEY].unresolved == "upstream_columns_unknown" and results["model:affected"].unresolved is None

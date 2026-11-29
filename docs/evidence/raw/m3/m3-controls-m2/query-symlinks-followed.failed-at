@@ -1,0 +1,1 @@
+>       assert codes == {"query:big.sql": "too_large", "query:latin.sql": "not_utf8", "query:link.sql": "symlink",

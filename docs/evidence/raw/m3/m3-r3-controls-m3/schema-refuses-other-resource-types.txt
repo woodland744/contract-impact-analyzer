@@ -1,0 +1,39 @@
+F
+=================================== FAILURES ===================================
+_ test_a_report_with_a_snapshot_and_a_seed_validates_against_the_schema_through_the_command _
+
+tmp_path = PosixPath('/tmp/pytest-of-app/pytest-0/test_a_report_with_a_snapshot_0')
+
+    def test_a_report_with_a_snapshot_and_a_seed_validates_against_the_schema_through_the_command(tmp_path):
+        from helpers import CASES, run_cli, standard
+    
+        raw = json.loads(json.dumps(RAW))
+        raw["nodes"]["seed.booking_analytics.country_codes"] = seed("country_codes")
+        raw["nodes"]["snapshot.booking_analytics.snap"] = {
+            "resource_type": "snapshot", "name": "snap", "unique_id": "snapshot.booking_analytics.snap", "relation_name": '"booking"."wh"."snap"',
+            "config": {"materialized": "snapshot"}, "compiled_code": "select 1", "depends_on": {"macros": [], "nodes": [FCT]}}
+        path = tmp_path / "manifest.json"
+        path.write_text(json.dumps(raw), "utf-8")
+        result = run_cli(*standard(CASES / "status-enum-added" / "new.contract.yaml", manifest=path))
+>       assert result.code == 2, result.out
+E       AssertionError: {
+E           "complete": false,
+E           "error": {
+E             "code": "report_invalid",
+E             "role": "report"
+E           },
+E           "exit_code": 3,
+E           "impact_version": 1,
+E           "notices": [],
+E           "outcome": "error",
+E           "tool_version": "0.1.0"
+E         }
+E         
+E       assert 3 == 2
+E        +  where 3 = <helpers.Result object at 0x7cc402af7950>.code
+
+tests/test_path_matrix.py:234: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_path_matrix.py::test_a_report_with_a_snapshot_and_a_seed_validates_against_the_schema_through_the_command
+!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+1 failed in 1.16s

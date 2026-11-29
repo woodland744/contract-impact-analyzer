@@ -1,0 +1,28 @@
+F
+=================================== FAILURES ===================================
+_ test_a_hard_coded_cycle_terminates_with_the_first_member_unresolved_and_the_second_downstream_of_it _
+
+tmp_path = PosixPath('/tmp/pytest-of-app/pytest-0/test_a_hard_coded_cycle_termin0')
+
+    def test_a_hard_coded_cycle_terminates_with_the_first_member_unresolved_and_the_second_downstream_of_it(tmp_path):
+        # `affected` reads `affected_group` and `affected_group` reads `affected` (and the reached fct_booking). Analysis order is
+        # a topological order over depends_on plus SQL-named relations with a deterministic tie-break (sorted keys, back edges
+        # ignored): from `affected` the walk reaches `affected_group` first, so `affected_group` is analysed before the relation
+        # it reads (`affected`) has any columns: unresolved (upstream_columns_unknown), and it reads a reached relation, so it is
+        # possibly impacted. `affected` is then analysed with its upstream's names and resolves, but reads a possibly impacted
+        # node, so it is possibly impacted too. Both are reported, neither is silently reached; exit 2.
+        raw = json.loads(json.dumps(RAW))
+        raw["nodes"][TARGET]["compiled_code"] = (f'select m.status as status, a.status as other from {FACT} as m '
+                                                 'cross join "booking"."wh"."affected" as a')
+        raw["nodes"]["model.booking_analytics.affected"]["compiled_code"] = 'select g.status as status from "booking"."wh"."affected_group" as g'
+        manifest = load(tmp_path, raw)
+        results = analyse(manifest)
+>       assert results[KEY].unresolved == "upstream_columns_unknown" and results["model:affected"].unresolved is None
+E       AssertionError: assert (None == 'upstream_columns_unknown')
+E        +  where None = <contract_impact.lineage.NodeLineage object at 0x73f12f8eb380>.unresolved
+
+tests/test_path_matrix.py:173: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_path_matrix.py::test_a_hard_coded_cycle_terminates_with_the_first_member_unresolved_and_the_second_downstream_of_it
+!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+1 failed in 0.39s

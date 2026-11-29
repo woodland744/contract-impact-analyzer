@@ -1,0 +1,24 @@
+[build-system]
+requires = ["hatchling==1.32.4"]
+build-backend = "hatchling.build"
+
+[project]
+name = "contract-impact-analyzer"
+# The release is a merge to local master after the release review: no tag, no wheel, no push (KTD21).
+version = "0.1.0"
+description = "Report which downstream dbt models, columns, tests and dashboard queries a data-contract change reaches."
+requires-python = ">=3.12"
+# The toolkit is the vendored wheel (vendor/), pinned by hash in requirements.lock.
+dependencies = ["sqlglot==30.37.0"]
+
+[project.scripts]
+contract-impact = "contract_impact.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/contract_impact"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src", "tests"]
+# Test modules may share a basename across directories.
+addopts = "--import-mode=importlib"

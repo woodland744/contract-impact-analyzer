@@ -1,0 +1,21 @@
+run 1/20: exit 0 in 2s
+run 2/20: exit 0 in 3s
+run 3/20: exit 0 in 3s
+run 4/20: exit 0 in 2s
+run 5/20: exit 0 in 3s
+run 6/20: exit 0 in 3s
+run 7/20: exit 0 in 2s
+run 8/20: exit 0 in 3s
+run 9/20: exit 0 in 2s
+run 10/20: exit 0 in 3s
+run 11/20: exit 0 in 2s
+run 12/20: exit 0 in 3s
+run 13/20: exit 0 in 3s
+run 14/20: exit 0 in 2s
+run 15/20: exit 0 in 3s
+run 16/20: exit 0 in 2s
+run 17/20: exit 0 in 3s
+run 18/20: exit 0 in 2s
+run 19/20: exit 0 in 3s
+run 20/20: exit 0 in 3s
+repeat_pytest: passed (20 runs)

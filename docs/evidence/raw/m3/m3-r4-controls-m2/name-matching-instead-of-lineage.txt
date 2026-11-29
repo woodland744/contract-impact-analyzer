@@ -1,0 +1,28 @@
+F
+=================================== FAILURES ===================================
+________ test_the_engine_equals_the_expected_lineage[model:fct_booking] ________
+
+key = 'model:fct_booking'
+
+    @pytest.mark.parametrize("key", LINEAGE_KEYS)
+    def test_the_engine_equals_the_expected_lineage(key):
+        result = RESULTS[key]
+        assert result.unresolved is None, (key, result.unresolved)
+        got = result.compact()
+        want = EXPECTED[key]
+        assert got["columns"] == want["columns"]
+>       assert {c: sorted(e) for c, e in got["edges"].items()} == {c: sorted(e) for c, e in want["edges"].items()}
+E       AssertionError: assert {'run_id': ['...ent_id'], ...} == {'run_id': ['...ent_id'], ...}
+E         
+E         Omitting 12 identical items, use -vv to show
+E         Differing items:
+E         {'property_region': ['dim_customer_history.natural_key', 'dim_property_history.natural_key', 'dim_property_history.region', '~dim_customer_history.valid_from', '~dim_customer_history.valid_to', '~dim_property_history.#rows', ...]} != {'property_region': ['dim_property_history.natural_key', 'dim_property_history.region', '~dim_property_history.#rows', '~dim_property_history.run_id', '~dim_property_history.valid_from', '~dim_property_history.valid_to', ...]}
+E         {'property_resolved': ['dim_customer_history.natural_key...
+E         
+E         ...Full output truncated (2 lines hidden), use '-vv' to show
+
+tests/test_lineage_expected.py:26: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_lineage_expected.py::test_the_engine_equals_the_expected_lineage[model:fct_booking]
+!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+1 failed in 0.36s

@@ -1,0 +1,4 @@
+{"case": "compatible-channel", "covers": ["AE1"],
+ "new_contract": "fixtures/contracts/examples/compatible/booking-event.contract.yaml",
+ "edits": ["/schema/properties/channel", "/version"],
+ "changed_fields": ["/channel"], "whole_record": false, "override": null}

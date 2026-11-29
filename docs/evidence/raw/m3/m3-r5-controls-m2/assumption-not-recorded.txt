@@ -1,0 +1,18 @@
+F
+=================================== FAILURES ===================================
+___________ test_a_left_join_nothing_reads_is_listed_with_read_false ___________
+
+    def test_a_left_join_nothing_reads_is_listed_with_read_false():
+        result = analyze("select count(*) as n from wh.t as t left join wh.u as u on u.k = t.k")
+        assert result.unresolved is None and result.rows == set()
+>       assert result.assumptions == [entry("u", False, ["u"], ["t.k"], ["u.k"])]
+E       AssertionError: assert [] == [{'right': 'u...['t.k'], ...}]
+E         
+E         Right contains one more item: {'right': 'u', 'read': False, 'relations': ['u'], 'left_keys': ['t.k'], ...}
+E         Use -v to get more diff
+
+tests/test_lineage_semantics.py:390: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_lineage_semantics.py::test_a_left_join_nothing_reads_is_listed_with_read_false
+!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+1 failed in 0.12s

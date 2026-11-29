@@ -1,0 +1,1 @@
+>       assert analyze("select t.a, count(*) as n from wh.t as t group by all").unresolved == "unsupported_construct"

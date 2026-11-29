@@ -1,0 +1,18 @@
+F
+=================================== FAILURES ===================================
+________________ test_the_lock_installs_that_wheel_by_its_hash _________________
+
+    def test_the_lock_installs_that_wheel_by_its_hash():
+        lock = (REPO / "requirements.lock").read_bytes().decode("utf-8")
+>       assert re.search(r"^\./vendor/data_contracts_toolkit-0\.1\.0-py3-none-any\.whl \\\n"
+                         rf"    --hash=sha256:{WHEEL_SHA256}\n", lock, re.MULTILINE)
+E       AssertionError: assert None
+E        +  where None = <function search at 0x7dcd472ab880>('^\\./vendor/data_contracts_toolkit-0\\.1\\.0-py3-none-any\\.whl \\\\\\n    --hash=sha256:9abb3144b0a1e5036a147f633fbfebc5e21d432353ef32811c5da03e2bc102e8\\n', 'attrs==26.1.0 \\\n    --hash=sha256:c647aa4a12dfbad9333ca4e71fe62ddc36f4e63b2d260a37a8b83d2f043ac309 \\\n    --hash=s...70c2e8 \\\n    --hash=sha256:dc983d19a509c94dba722ee6abd33940f7c05a89e243c47e907eb4db6f1a43e5\n    # via referencing\n', re.MULTILINE)
+E        +    where <function search at 0x7dcd472ab880> = re.search
+E        +    and   re.MULTILINE = re.MULTILINE
+
+tests/test_toolkit_pin.py:28: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_toolkit_pin.py::test_the_lock_installs_that_wheel_by_its_hash
+!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+1 failed in 0.05s

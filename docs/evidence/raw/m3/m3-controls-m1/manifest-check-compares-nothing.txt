@@ -1,0 +1,6 @@
+ok: clean passes (manifest-check passed (byte for byte))
+FAIL: one-byte-of-the-manifest: exit 0, expected 1failure with 'manifest-check FAILED: the committed manifest differs from a fresh offline compile' (see docs/evidence/raw/manifest-drift-20261204T053534Z/one-byte-of-the-manifest.txt)
+FAIL: one-byte-of-a-model-file: exit 0, expected 1failure with 'manifest-check FAILED: the committed manifest differs from a fresh offline compile' (see docs/evidence/raw/manifest-drift-20261204T053534Z/one-byte-of-a-model-file.txt)
+FAIL: normalisation-of-generated-at-removed: exit 0, expected 1failure with 'manifest-check FAILED: the committed manifest differs from a fresh offline compile' (see docs/evidence/raw/manifest-drift-20261204T053534Z/normalisation-of-generated-at-removed.txt)
+ok: clean-again passes (manifest-check passed (byte for byte))
+test_manifest_drift: 3 failure(s)

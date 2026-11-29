@@ -1,0 +1,19 @@
+# The generator's own dbt profile (KTD5). The vendored project's profiles.yml is not used. dbt never
+# connects: `compile --no-introspect --no-populate-cache` runs no metadata query, and the generator
+# runs with no network. The host is a reserved documentation address (RFC 5737) and the password a
+# literal, non-secret placeholder. dbname and schema match streaming's defaults so the relation
+# names in the compiled code match the metric SQL.
+booking_analytics:
+  target: gen
+  outputs:
+    gen:
+      type: postgres
+      host: 192.0.2.1
+      port: 5432
+      user: gen
+      password: not-a-secret
+      dbname: booking
+      schema: wh
+      threads: 1
+      connect_timeout: 5
+      retries: 0

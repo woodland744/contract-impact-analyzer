@@ -1,0 +1,3 @@
+vendor_fixtures: streaming-reference-platform master 6ad319e0e8ebb5ed0e21865db5dcbd54a26a0994
+vendor_fixtures: streaming-reference-platform feat/v0.1.1-contracts c9d2c133215d5d47d3034dee14b0aeff0cd0de1b
+vendor_fixtures: 44 files recorded in fixtures/SOURCES.json

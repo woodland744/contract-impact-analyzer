@@ -1,0 +1,18 @@
+F
+=================================== FAILURES ===================================
+___ test_the_assumptions_section_and_the_standing_notices_are_always_present ___
+
+sample = {'assumptions': [], 'changed_fields': [{'columns': ['status'], 'evidence': ['definition'], 'field': '/status', 'landin...'dbt_version': '1.12.5', 'manifest_schema': 'https://schemas.getdbt.com/dbt/manifest/v12.json'}, 'complete': True, ...}
+
+    def test_the_assumptions_section_and_the_standing_notices_are_always_present(sample):
+>       assert [a["right"] for a in sample["assumptions"]] == ["c", "p"] and len(sample["notices"]) == 3
+E       AssertionError: assert ([] == ['c', 'p']
+E         
+E         Right contains 2 more items, first extra item: 'c'
+E         Use -v to get more diff)
+
+tests/test_report.py:44: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_report.py::test_the_assumptions_section_and_the_standing_notices_are_always_present
+!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+1 failed in 1.09s

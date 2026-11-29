@@ -1,0 +1,34 @@
+# generated at 973e015fd74663cf7624332ca0ed6b86aa6b6c74 by:
+# git log --diff-filter=A --reverse --format='%h %ad %s' --date=iso-strict -- <path>
+== tests/expected/lineage.json
+337dee4 2026-12-04T01:13:41+00:00 test(m2): hand-written expected lineage and the ten change cases (U4), before any engine code
+== tests/cases/*/expected-impact.json
+337dee4 2026-12-04T01:13:41+00:00 test(m2): hand-written expected lineage and the ten change cases (U4), before any engine code
+== tests/test_lineage_semantics.py
+2d8e378 2026-12-04T01:54:51+00:00 test(m2): semantic expectations for rules the vendored project does not use (they fail until the engine fix)
+== oracle/replay.py
+a94a260 2026-12-04T01:16:01+00:00 test(m2): the isolated replay oracle (U5), before any engine code
+== src/contract_impact/manifest.py
+0808049 2026-12-04T01:17:52+00:00 feat(m2): manifest reader and node graph (U6)
+== src/contract_impact/lineage.py
+6e468fe 2026-12-04T01:24:24+00:00 feat(m2): column lineage engine over the compiled project (U7)
+== src/contract_impact/queries.py
+9d4b87b 2026-12-04T01:25:10+00:00 feat(m2): query files in the lineage (U8)
+== commits that changed tests/test_lineage_semantics.py, in order
+2d8e378 test(m2): semantic expectations for rules the vendored project does not use (they fail until the engine fix)
+dda6329 fix(m2): a left join's condition counts when a row clause reads its right side; fail closed on unread clauses
+daf1267 test(m2): semantic expectations for nested correlation, inherited windows, GROUP BY ALL and the completeness guard
+d2b4cc5 test(m2): two controls reach their assertion now that the guard also catches what they broke
+c2ec0c5 test(m2): semantic expectations for LIMIT/OFFSET subqueries, whole-row references and unclassified node kinds
+1e7daa0 fix(m2): the guard classifies reference-bearing node kinds and checks nested queries; LIMIT subqueries and whole-row references fail closed
+b94c18c test(m2): expected assumptions (user decision on fan-out), semantic tests and replay checks, before the engine emits them
+== commits that changed tests/expected/lineage.json, in order
+337dee4 test(m2): hand-written expected lineage and the ten change cases (U4), before any engine code
+b94c18c test(m2): expected assumptions (user decision on fan-out), semantic tests and replay checks, before the engine emits them
+== commits that changed src/contract_impact/lineage.py after the first semantic tests, in order
+dda6329 fix(m2): a left join's condition counts when a row clause reads its right side; fail closed on unread clauses
+a7cbbdc fix(m2): a completeness guard, correlation through nested scopes, inherited windows, GROUP BY ALL
+1e7daa0 fix(m2): the guard classifies reference-bearing node kinds and checks nested queries; LIMIT subqueries and whole-row references fail closed
+297c4f3 fix(m2): the sampled-table rule lives in the classified kinds only; its control follows
+d3dadba feat(m2): the fan-out assumption is stated: unread left joins are listed with their relation and keys
+973e015 fix(m2): an unread left join's source is walked for its keys, so only its condition needs the exemption

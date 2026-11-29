@@ -1,0 +1,32 @@
+F
+=================================== FAILURES ===================================
+___________ test_a_node_cell[resolved-unquoted-upper-case-is-folded] ___________
+
+tmp_path = PosixPath('/tmp/pytest-of-app/pytest-0/test_a_node_cell_resolved_unqu0')
+name = 'resolved-unquoted-upper-case-is-folded'
+
+    @pytest.mark.parametrize("name", sorted(NODE_CELLS))
+    def test_a_node_cell(tmp_path, name):
+        code, options, outcome = NODE_CELLS[name]
+        manifest = plant(tmp_path, code, **options)
+>       judge(run(manifest, analyse(manifest)), KEY, outcome)
+
+tests/test_path_matrix.py:117: 
+_ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
+
+result = Impact(changed=[{'field': '/status', 'evidence': ['definition'], 'landing': 'columns', 'columns': ['status']}], impact...story.natural_key', 'dim_property_history.valid_from', 'dim_property_history.valid_to']}], complete=False, exit_code=2)
+key = 'model:affected_group', outcome = 'R'
+
+    def judge(result, key, outcome):
+>       assert (result.exit_code, result.complete) == OUTCOME[outcome], (result.exit_code, result.unresolved)
+E       AssertionError: (2, [{'kind': 'node', 'id': 'model:affected_group', 'code': 'unknown_relation', 'on_impacted_path': True}])
+E       assert (2, False) == (1, True)
+E         
+E         At index 0 diff: 2 != 1
+E         Use -v to get more diff
+
+tests/test_path_matrix.py:101: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_path_matrix.py::test_a_node_cell[resolved-unquoted-upper-case-is-folded]
+!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+1 failed in 0.32s

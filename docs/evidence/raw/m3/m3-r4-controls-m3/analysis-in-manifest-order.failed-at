@@ -1,0 +1,2 @@
+>       judge(result, down, outcome)
+>       assert (result.exit_code, result.complete) == OUTCOME[outcome], (result.exit_code, result.unresolved)

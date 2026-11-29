@@ -1,0 +1,108 @@
+{
+  "collected_at": "2026-12-04T07:59:45Z",
+  "git": {
+    "commit": "f7ea32fb65baedfccaf8543d5fad6fc6a36fb591",
+    "tree": "0062dc7ad2e74a4d5482e8d96684a266d5fdc899",
+    "dirty": false
+  },
+  "host": {
+    "uid": 1000,
+    "gid": 1000,
+    "docker_version": "29.1.3",
+    "compose_version": "2.32.4",
+    "compose_project": "dc-contract-impact-analyzer-run-ci-20261204t075657z-b552cd"
+  },
+  "environment": {
+    "tz": {
+      "TZ": "UTC",
+      "tzname": [
+        "UTC",
+        "UTC"
+      ],
+      "utc_offset_seconds": 0
+    },
+    "python": "3.12.15",
+    "cgroup": {
+      "cpus": 1.0,
+      "memory_max_mib": 1280.0,
+      "swap_max_mib": 0.0,
+      "uid": 1000,
+      "gid": 1000
+    }
+  },
+  "pins": {
+    "base_images": [
+      "python:3.12-slim-trixie@sha256:a6e34c598f2467ed0e9a8d349809fcd8b5c603269512df273a0bb1784edc11b1"
+    ],
+    "locks": {
+      "requirements.lock": "031fe35480d91fa67a4ccc171b6911a4ece8dd2bb487ad8b3a501206a6e8b34a",
+      "requirements-gen.lock": "50e27cf4988bc278dee1941610bf9c0330d98d2eb8177f1b8245b6188f272c06"
+    },
+    "toolkit_wheel": {
+      "data_contracts_toolkit-0.1.0-py3-none-any.whl": "9abb3144b0a1e5036a147f633fbfebc5e21d432353ef32811c5da03e2bc102e8"
+    },
+    "tools": {
+      "jsonschema": "4.26.0",
+      "ruamel.yaml": "0.19.1",
+      "pytest": "9.1.1",
+      "sqlglot": "30.37.0",
+      "data-contracts-toolkit": "0.1.0"
+    }
+  },
+  "services": {
+    "dc-contract-impact-analyzer-run-ci-20261204t075657z-b552cd-dev-stack": {
+      "service": "dev",
+      "image": "dc-contract-impact-analyzer-dev:local",
+      "image_id": "sha256:0e2dba7088c2f7fa6c05870875f68b56aa0401322ab13f009707e2b90b7d0ee1",
+      "repo_digests": [
+        "dc-contract-impact-analyzer-dev@sha256:0e2dba7088c2f7fa6c05870875f68b56aa0401322ab13f009707e2b90b7d0ee1"
+      ],
+      "tree_label": "0062dc7ad2e74a4d5482e8d96684a266d5fdc899",
+      "user": "1000:1000",
+      "process_uids": [
+        1000
+      ],
+      "cpus": 1.0,
+      "memory_limit_mib": 1280.0,
+      "swap_limit_mib": 1280.0,
+      "cgroup_memory_current_mib": 118.5,
+      "memory_events": {
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0
+      },
+      "rss_mib": 2.5
+    },
+    "dc-contract-impact-analyzer-run-ci-20261204t075657z-b552cd-oracle-stack": {
+      "service": "oracle",
+      "image": "dc-contract-impact-analyzer-oracle:local",
+      "image_id": "sha256:bf0d37249f6ced36ae1a2f19a12410920664ebe7c86c2b1212e5df169e5daa3b",
+      "repo_digests": [
+        "dc-contract-impact-analyzer-oracle@sha256:bf0d37249f6ced36ae1a2f19a12410920664ebe7c86c2b1212e5df169e5daa3b"
+      ],
+      "tree_label": "0062dc7ad2e74a4d5482e8d96684a266d5fdc899",
+      "user": "1000:1000",
+      "process_uids": [
+        1000
+      ],
+      "cpus": 0.2,
+      "memory_limit_mib": 256.0,
+      "swap_limit_mib": 256.0,
+      "cgroup_memory_current_mib": 0.6,
+      "memory_events": {
+        "max": 0,
+        "oom": 0,
+        "oom_kill": 0
+      },
+      "rss_mib": 2.6
+    }
+  },
+  "checks": {
+    "check-compose": "passed",
+    "test": "passed",
+    "test-host": "passed",
+    "oracle-check": "passed",
+    "manifest-check": "passed",
+    "readme-check": "passed"
+  }
+}
