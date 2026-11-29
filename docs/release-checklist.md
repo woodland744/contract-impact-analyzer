@@ -37,3 +37,6 @@ are `docs/evidence/m1.md`, `m2.md` and `m3.md`.
 History: the rows were written at `1aba0e6` and their citations kept current through the review rounds; the commit each
 evidence log ran on is stated in `docs/evidence/m3.md` (rounds 2 to 5: `06de3ca`, `a4e1983`, `b519d94`, `f7ea32f`). Round 5
 changed no row: it untracked 484 uncited scratch files and added `tests/infra/test_tracked_files.sh`.
+
+Release: merged to local master as `83ebd24`; `make ci` on a fresh clone of that commit passed (`m3-release-master-ci.log`, cited in
+`docs/evidence/m3.md`). That log is cited there, not in a row.
