@@ -1,0 +1,1 @@
+>       assert lines[1] == ("WARNING: the toolkit says incompatible (exit 1); this exit code reports downstream reach only, "

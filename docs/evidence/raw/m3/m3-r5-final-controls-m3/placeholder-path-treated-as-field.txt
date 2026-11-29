@@ -1,0 +1,17 @@
+F
+=================================== FAILURES ===================================
+____ test_a_finding_on_a_field_name_the_pointer_cannot_carry_is_unresolved _____
+
+    def test_a_finding_on_a_field_name_the_pointer_cannot_carry_is_unresolved():
+        result = fields(OLD, OLD, [("<?3>", "field_name_unsupported_by_toolkit")])
+>       assert result.unresolved == [{"code": "field_name_unsupported", "id": "<?3>"}]
+E       AssertionError: assert [] == [{'code': 'fi...'id': '<?3>'}]
+E         
+E         Right contains one more item: {'code': 'field_name_unsupported', 'id': '<?3>'}
+E         Use -v to get more diff
+
+tests/test_changes.py:103: AssertionError
+=========================== short test summary info ============================
+FAILED tests/test_changes.py::test_a_finding_on_a_field_name_the_pointer_cannot_carry_is_unresolved
+!!!!!!!!!!!!!!!!!!!!!!!!!! stopping after 1 failures !!!!!!!!!!!!!!!!!!!!!!!!!!!
+1 failed in 0.05s
